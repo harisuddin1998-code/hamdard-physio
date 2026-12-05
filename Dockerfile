@@ -8,7 +8,7 @@
 
 FROM debian:bookworm-slim AS postgrest
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates xz-utils \
- && curl -fsSL https://github.com/PostgREST/postgrest/releases/download/v12.2.12/postgrest-v12.2.12-linux-static-x64.tar.xz \
+ && curl -fsSL https://github.com/PostgREST/postgrest/releases/download/v12.2.12/postgrest-v12.2.12-linux-static-x86-64.tar.xz \
     | tar -xJ -C /usr/local/bin \
  && /usr/local/bin/postgrest --version
 
