@@ -7,7 +7,9 @@ import '../../core/i18n.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
 import '../../data/session.dart';
+import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ui.dart';
 import 'wallet_tab.dart';
 
 class DoctorShell extends StatefulWidget {
@@ -25,7 +27,18 @@ class _DoctorShellState extends State<DoctorShell> {
     final session = SessionScope.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(bi([T.leads, T.appointments, T.wallet][_tab])),
+        titleSpacing: 16,
+        title: Row(children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(gradient: AppColors.brandGradient, borderRadius: BorderRadius.circular(12)),
+            child: Icon([Icons.campaign_rounded, Icons.event_note_rounded, Icons.account_balance_wallet_rounded][_tab],
+                color: Colors.white, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Flexible(child: Text(bi([T.leads, T.appointments, T.wallet][_tab]), overflow: TextOverflow.ellipsis)),
+        ]),
         actions: [
           IconButton(
             tooltip: 'My patients (repeat sessions)',
@@ -56,9 +69,16 @@ class _DoctorShellState extends State<DoctorShell> {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
-          NavigationDestination(icon: const Icon(Icons.campaign_outlined), label: T.leads.$1),
-          NavigationDestination(icon: const Icon(Icons.event_note_outlined), label: T.appointments.$1),
-          NavigationDestination(icon: const Icon(Icons.account_balance_wallet_outlined), label: T.wallet.$1),
+          NavigationDestination(
+              icon: const Icon(Icons.campaign_outlined), selectedIcon: const Icon(Icons.campaign_rounded), label: T.leads.$1),
+          NavigationDestination(
+              icon: const Icon(Icons.event_note_outlined),
+              selectedIcon: const Icon(Icons.event_note_rounded),
+              label: T.appointments.$1),
+          NavigationDestination(
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              selectedIcon: const Icon(Icons.account_balance_wallet_rounded),
+              label: T.wallet.$1),
         ],
       ),
     );
@@ -120,8 +140,11 @@ class _LeadsTabState extends State<_LeadsTab> {
         builder: (context, leads, _) => ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: leads.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
-          itemBuilder: (context, i) => _LeadCard(leads[i], onAccept: () => _accept(leads[i])),
+          separatorBuilder: (_, __) => const SizedBox(height: 14),
+          itemBuilder: (context, i) => FadeSlideIn(
+              delay: FadeSlideIn.stagger(i),
+              child: _LeadCard(leads[i], onAccept: () => _accept(leads[i])),
+            ),
         ),
       );
 }
@@ -134,46 +157,74 @@ class _LeadCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tag = conditionTags[l.conditionTag];
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Text(rs(l.offeredRate), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-            const Text(' / session'),
-            const Spacer(),
-            Text(ago(l.postedAt), style: Theme.of(context).textTheme.bodySmall),
-          ]),
-          const SizedBox(height: 6),
-          if (tag != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Chip(label: Text(tag.$1), visualDensity: VisualDensity.compact),
-            ),
-          Text(l.condition, maxLines: 3, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 10),
-          InfoRow(Icons.person_outline, l.firstName),
-          InfoRow(Icons.place_outlined,
-              '${l.area ?? 'Pinned location'}${l.distanceKm != null ? ' · ${l.distanceKm!.toStringAsFixed(1)} km away' : ''}'),
-          InfoRow(Icons.schedule,
-              '${slotLabels[l.slot]?.$1 ?? l.slot}${l.preferredDate != null ? ' · ${dateOnly(l.preferredDate)}' : ''}'),
-          const Divider(height: 24),
-          Row(children: [
+    final c = conditionColor(l.conditionTag);
+    final free = l.leadFee == 0;
+    return SoftCard(
+      padding: EdgeInsets.zero,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // coloured top strip with condition + price
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: [c.withValues(alpha: 0.14), c.withValues(alpha: 0.03)]),
+          ),
+          child: Row(children: [
+            IconBadge(conditionIcon(l.conditionTag), color: c, size: 46, filled: true),
+            const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                l.leadFee == 0 ? 'Existing patient · no fee' : 'Lead fee: ${rs(l.leadFee)} (one-time)',
-                style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
-              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tag?.$1 ?? 'Physiotherapy', style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 13)),
+                const SizedBox(height: 2),
+                Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Text(rs(l.offeredRate),
+                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.ink, letterSpacing: -0.5)),
+                  const Text(' / session', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                ]),
+              ]),
             ),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(120, 44)),
-              onPressed: onAccept,
-              child: Text(T.accept.$1),
+            Pill(ago(l.postedAt), icon: Icons.bolt_rounded, color: AppColors.accent),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l.condition, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, height: 1.4)),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              Pill(l.firstName, icon: Icons.person_rounded, color: AppColors.ink),
+              Pill('${l.area ?? 'Pinned location'}${l.distanceKm != null ? ' · ${l.distanceKm!.toStringAsFixed(1)} km' : ''}',
+                  icon: Icons.place_rounded, color: AppColors.info),
+              Pill('${slotLabels[l.slot]?.$1 ?? l.slot}${l.preferredDate != null ? ' · ${dateOnly(l.preferredDate)}' : ''}',
+                  icon: Icons.schedule_rounded, color: AppColors.violet),
+            ]),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+              decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                Icon(free ? Icons.favorite_rounded : Icons.confirmation_number_rounded,
+                    size: 18, color: free ? AppColors.success : AppColors.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    free ? 'Existing patient · no fee' : 'Lead fee: ${rs(l.leadFee)} (one-time)',
+                    style: TextStyle(color: free ? AppColors.success : AppColors.primaryDark, fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: AppColors.glow(AppColors.primary)),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(minimumSize: const Size(130, 46)),
+                    onPressed: onAccept,
+                    icon: const Icon(Icons.check_circle_rounded, size: 18),
+                    label: Text(T.accept.$1),
+                  ),
+                ),
+              ]),
             ),
           ]),
-        ]),
-      ),
+        ),
+      ]),
     );
   }
 }
@@ -193,23 +244,48 @@ class _AppointmentsTab extends StatelessWidget {
           final active = appts.where((a) => a.isActive).toList();
           final past = appts.where((a) => !a.isActive).toList();
           Widget tile(Appt a) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Card(
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    title: Text('${a.patientName}${a.sessionNumber > 1 ? '  ·  session #${a.sessionNumber}' : ''}',
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${whenText(a.scheduledAt)} · ${a.location}'),
-                      const SizedBox(height: 6),
-                      StatusChip(a.status),
-                    ]),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () async {
-                      await context.push('/doctor/appt/${a.id}');
-                      refresh();
-                    },
-                  ),
+                padding: const EdgeInsets.only(bottom: 12),
+                child: SoftCard(
+                  padding: const EdgeInsets.all(14),
+                  onTap: () async {
+                    await context.push('/doctor/appt/${a.id}');
+                    refresh();
+                  },
+                  child: Row(children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: a.isActive ? AppColors.brandGradient : null,
+                        color: a.isActive ? null : AppColors.line,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(a.patientName.isEmpty ? '?' : a.patientName.characters.first.toUpperCase(),
+                          style: TextStyle(
+                              color: a.isActive ? Colors.white : AppColors.muted, fontWeight: FontWeight.w800, fontSize: 18)),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${a.patientName}${a.sessionNumber > 1 ? '  ·  session #${a.sessionNumber}' : ''}',
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                        const SizedBox(height: 3),
+                        Row(children: [
+                          const Icon(Icons.event_rounded, size: 14, color: AppColors.muted),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text('${whenText(a.scheduledAt)} · ${a.location}',
+                                maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                          ),
+                        ]),
+                        const SizedBox(height: 8),
+                        StatusChip(a.status),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                  ]),
                 ),
               );
           return ListView(padding: const EdgeInsets.all(16), children: [

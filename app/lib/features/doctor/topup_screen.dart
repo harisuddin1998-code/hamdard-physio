@@ -6,7 +6,9 @@ import '../../core/config.dart';
 import '../../core/errors.dart';
 import '../../core/i18n.dart';
 import '../../data/repo.dart';
+import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ui.dart';
 import '../../widgets/doc_picker.dart';
 
 /// Manual top-up: doctor sends money via Easypaisa/JazzCash, then submits TID + screenshot for ops approval.
@@ -51,18 +53,23 @@ class _TopupScreenState extends State<TopupScreen> {
           child: Form(
             key: _form,
             child: ListView(padding: const EdgeInsets.all(16), children: [
-              Card(
-                color: Theme.of(context).colorScheme.secondaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+              FadeSlideIn(
+                child: SoftCard(
+                  gradient: AppColors.warmGradient,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('1. Send the amount to · رقم بھیجیں', style: TextStyle(fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 6),
-                    SelectableText('${AppConfig.topupAccountNo}  (${AppConfig.topupAccountTitle})',
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                    const Text('Easypaisa or JazzCash'),
+                    const Row(children: [
+                      Icon(Icons.send_to_mobile_rounded, color: Colors.white, size: 20),
+                      SizedBox(width: 8),
+                      Text('1. Send the amount to · رقم بھیجیں',
+                          style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
+                    ]),
                     const SizedBox(height: 10),
-                    const Text('2. Enter the transaction ID and attach the screenshot below.'),
+                    SelectableText('${AppConfig.topupAccountNo}  (${AppConfig.topupAccountTitle})',
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+                    Text('Easypaisa or JazzCash', style: TextStyle(color: Colors.white.withValues(alpha: 0.9))),
+                    const SizedBox(height: 12),
+                    Text('2. Enter the transaction ID and attach the screenshot below.',
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.9))),
                   ]),
                 ),
               ),
@@ -113,9 +120,12 @@ class _TopupScreenState extends State<TopupScreen> {
                 onChanged: (d) => setState(() => _shot = d),
               ),
               const SizedBox(height: 16),
-              FilledButton(
+              DecoratedBox(
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: AppColors.glow(AppColors.primary)),
+                child: FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _busy ? const CircularProgressIndicator() : const Text('Submit request · درخواست جمع کریں'),
+              ),
               ),
             ]),
           ),

@@ -5,7 +5,9 @@ import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
+import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ui.dart';
 
 typedef _WalletData = ({Wallet wallet, List<Map<String, dynamic>> ledger, List<Map<String, dynamic>> topups});
 
@@ -27,15 +29,17 @@ class WalletTab extends StatelessWidget {
         builder: (context, d, refresh) {
           final pending = d.topups.where((t) => t['status'] != 'APPROVED').take(5).toList();
           return ListView(padding: const EdgeInsets.all(16), children: [
-            _BalanceCard(d.wallet, onTopup: () async {
+            FadeSlideIn(child: _BalanceCard(d.wallet, onTopup: () async {
               await context.push('/doctor/topup');
               refresh();
-            }),
+            })),
             if (pending.isNotEmpty) const SectionTitle(('Top-up requests', 'ری چارج درخواستیں')),
             for (final t in pending)
               Card(
+                margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
-                  leading: Icon(t['status'] == 'PENDING' ? Icons.hourglass_top : Icons.cancel_outlined),
+                  leading: IconBadge(t['status'] == 'PENDING' ? Icons.hourglass_top_rounded : Icons.cancel_rounded,
+                      color: t['status'] == 'PENDING' ? AppColors.warning : AppColors.danger, size: 40),
                   title: Text('${rs(t['amount'] as int)} · ${t['method']}'),
                   subtitle: Text(t['status'] == 'PENDING'
                       ? 'Awaiting approval · ref ${t['txn_reference']}'
@@ -43,8 +47,19 @@ class WalletTab extends StatelessWidget {
                 ),
               ),
             const SectionTitle(('Transactions', 'لین دین')),
-            if (d.ledger.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('No transactions yet.')),
-            for (final t in d.ledger) _LedgerRow(t),
+            if (d.ledger.isEmpty)
+              const EmptyState(Icons.receipt_long_rounded, ('No transactions yet.', 'ابھی کوئی لین دین نہیں'))
+            else
+              SoftCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: Column(children: [
+                  for (var i = 0; i < d.ledger.length; i++) ...[
+                    if (i > 0) const Divider(),
+                    _LedgerRow(d.ledger[i]),
+                  ],
+                ]),
+              ),
+            const SizedBox(height: 16),
           ]);
         },
       );
@@ -57,41 +72,89 @@ class _BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final on = scheme.onPrimary;
+    final heldShare = w.total == 0 ? 0.0 : w.held / w.total;
     return Container(
-      padding: const EdgeInsets.all(20),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [scheme.primary, scheme.primary.withValues(alpha: 0.8)]),
-        borderRadius: BorderRadius.circular(18),
+        gradient: AppColors.nightGradient,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: AppColors.glow(AppColors.ink),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Available balance · دستیاب رقم', style: TextStyle(color: on.withValues(alpha: 0.85))),
-        const SizedBox(height: 4),
-        Text(rs(w.available), style: TextStyle(color: on, fontSize: 32, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 14),
-        Row(children: [
-          Expanded(child: _mini('On hold · روکی گئی', rs(w.held), on)),
-          Expanded(child: _mini('Total · کل', rs(w.total), on)),
-        ]),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: scheme.primary),
-          onPressed: onTopup,
-          icon: const Icon(Icons.add),
-          label: Text(bi(T.topUp)),
+      child: Stack(children: [
+        Positioned(
+          right: -40,
+          top: -40,
+          child: Container(
+            width: 160,
+            height: 160,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.primaryLight.withValues(alpha: 0.18)),
+          ),
         ),
-        const SizedBox(height: 8),
-        Text('Held = lead fees reserved for accepted leads. Deducted after the first session is confirmed; '
-            'refunded for fake leads / no-shows.',
-            style: TextStyle(color: on.withValues(alpha: 0.8), fontSize: 12)),
+        Positioned(
+          right: 40,
+          bottom: -60,
+          child: Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.accent.withValues(alpha: 0.14)),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.account_balance_wallet_rounded, color: Colors.white70, size: 18),
+              const SizedBox(width: 8),
+              Text('Available balance · دستیاب رقم', style: TextStyle(color: Colors.white.withValues(alpha: 0.8))),
+            ]),
+            const SizedBox(height: 6),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: w.available.toDouble()),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, __) => Text(rs(v.round()),
+                  style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -1)),
+            ),
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: 1 - heldShare,
+                minHeight: 6,
+                backgroundColor: AppColors.accent.withValues(alpha: 0.7),
+                valueColor: const AlwaysStoppedAnimation(AppColors.primaryLight),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: _mini('On hold · روکی گئی', rs(w.held), AppColors.accent)),
+              Expanded(child: _mini('Total · کل', rs(w.total), AppColors.primaryLight)),
+            ]),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.ink),
+              onPressed: onTopup,
+              icon: const Icon(Icons.add_rounded),
+              label: Text(bi(T.topUp)),
+            ),
+            const SizedBox(height: 10),
+            Text('Held = lead fees reserved for accepted leads. Deducted after the first session is confirmed; '
+                'refunded for fake leads / no-shows.',
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12, height: 1.4)),
+          ]),
+        ),
       ]),
     );
   }
 
-  Widget _mini(String label, String value, Color c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: TextStyle(color: c.withValues(alpha: 0.8), fontSize: 12)),
-        Text(value, style: TextStyle(color: c, fontSize: 18, fontWeight: FontWeight.w600)),
+  Widget _mini(String label, String value, Color dot) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+            width: 8, height: 8, margin: const EdgeInsets.only(top: 5, right: 8),
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
+          Text(value, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+        ]),
       ]);
 }
 
@@ -104,21 +167,30 @@ class _LedgerRow extends StatelessWidget {
     final type = t['type'] as String;
     final amount = t['amount'] as int;
     final (IconData icon, Color color, String sign, String label) = switch (type) {
-      'TOPUP' => (Icons.add_circle_outline, Colors.green.shade700, '+', 'Top-up'),
-      'HOLD' => (Icons.lock_clock, Colors.orange.shade800, '', 'Lead fee on hold'),
-      'DEDUCT' => (Icons.remove_circle_outline, Colors.red.shade700, '−', 'Lead fee charged'),
-      'REFUND' => (Icons.undo, Colors.green.shade700, '+', 'Lead fee refunded'),
-      _ => (Icons.tune, Colors.blueGrey, (t['direction'] as int) < 0 ? '−' : '+', 'Adjustment'),
+      'TOPUP' => (Icons.south_west_rounded, AppColors.success, '+', 'Top-up'),
+      'HOLD' => (Icons.lock_clock_rounded, AppColors.warning, '', 'Lead fee on hold'),
+      'DEDUCT' => (Icons.north_east_rounded, AppColors.danger, '−', 'Lead fee charged'),
+      'REFUND' => (Icons.undo_rounded, AppColors.success, '+', 'Lead fee refunded'),
+      _ => (Icons.tune_rounded, AppColors.info, (t['direction'] as int) < 0 ? '−' : '+', 'Adjustment'),
     };
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: color),
-      title: Text(label),
-      subtitle: Text('${t['note'] ?? ''}\n${whenText(parseDt(t['created_at']))}', maxLines: 2),
-      isThreeLine: true,
-      trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text('$sign${rs(amount)}', style: TextStyle(color: color, fontWeight: FontWeight.w600)),
-        Text('Bal ${rs(t['available_after'] as int)}', style: Theme.of(context).textTheme.bodySmall),
+    final note = (t['note'] ?? '').toString();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(children: [
+        IconBadge(icon, color: color, size: 42),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+            if (note.isNotEmpty)
+              Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+            Text(whenText(parseDt(t['created_at'])), style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+          ]),
+        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('$sign${rs(amount)}', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 15)),
+          Text('Bal ${rs(t['available_after'] as int)}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+        ]),
       ]),
     );
   }

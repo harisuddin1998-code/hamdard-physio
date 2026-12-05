@@ -55,7 +55,7 @@ GoRouter buildRouter(AppSession s) => GoRouter(
         ),
         // Patient
         GoRoute(path: '/patient', builder: (_, __) => const PatientHome()),
-        GoRoute(path: '/patient/new', builder: (_, __) => const NewPostScreen()),
+        GoRoute(path: '/patient/new', builder: (_, st) => NewPostScreen(initialTag: st.uri.queryParameters['tag'])),
         GoRoute(
           path: '/patient/appt/:id',
           builder: (_, st) => PatientAppointmentScreen(id: int.parse(st.pathParameters['id']!)),

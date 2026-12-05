@@ -5,7 +5,9 @@ import '../../core/format.dart';
 import '../../core/i18n.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
+import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ui.dart';
 
 /// One appointment as Ops sees it: both parties' contacts, details to verify, flags, dispute, and the
 /// actions valid for its current status (call confirm, settle, refund, resolve dispute/flags).
@@ -61,17 +63,20 @@ class AdminApptCard extends StatelessWidget {
     final hasHold = a.leadFee > 0 && a.settledAt == null;
     final offered = a.post?['offered_rate'] as int?;
 
-    return Card(
-      child: Padding(
+    return SoftCard(
         padding: const EdgeInsets.all(16),
+        border: s == 'DISPUTED' ? AppColors.danger.withValues(alpha: 0.35) : null,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text('#${a.id}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            IconBadge(conditionIcon(a.post?['condition_tag'] as String?),
+                color: conditionColor(a.post?['condition_tag'] as String?), size: 38),
+            const SizedBox(width: 10),
+            Text('#${a.id}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(width: 10),
             StatusChip(s),
             const Spacer(),
-            Text(a.leadFee > 0 ? 'Fee ${rs(a.leadFee)}' : (a.isLeadSession ? 'No fee' : 'Repeat #${a.sessionNumber}'),
-                style: theme.textTheme.bodySmall),
+            Pill(a.leadFee > 0 ? 'Fee ${rs(a.leadFee)}' : (a.isLeadSession ? 'No fee' : 'Repeat #${a.sessionNumber}'),
+                color: a.leadFee > 0 ? AppColors.accent : AppColors.muted),
           ]),
           const Divider(height: 20),
           _party('Patient', a.patientName, a.patientPhone, context),
@@ -95,9 +100,9 @@ class AdminApptCard extends StatelessWidget {
             Container(
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(14)),
               child: Row(children: [
-                Icon(Icons.flag, color: Colors.orange.shade800, size: 20),
+                const Icon(Icons.flag_rounded, color: AppColors.accent, size: 20),
                 const SizedBox(width: 8),
                 Expanded(child: Text('${f['type']}: ${f['details'] ?? ''}  · ${ago(parseDt(f['created_at']))}')),
                 TextButton(
@@ -117,7 +122,11 @@ class AdminApptCard extends StatelessWidget {
             Container(
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(
+                color: AppColors.danger.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
+              ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(
                   '${a.dispute!['raised_by_doctor'] == true ? 'Doctor' : 'Patient'} reported: '
@@ -170,7 +179,6 @@ class AdminApptCard extends StatelessWidget {
               ),
           ]),
         ]),
-      ),
     );
   }
 

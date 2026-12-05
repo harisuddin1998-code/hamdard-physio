@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'theme.dart';
+
 /// Bilingual label: (English, Urdu). Shown together so patients and doctors can read either.
 typedef Bi = (String, String);
 
@@ -23,10 +25,12 @@ class BiText extends StatelessWidget {
         Text(label.$2,
             textDirection: TextDirection.rtl,
             textAlign: center ? TextAlign.center : null,
-            style: base.copyWith(
-                fontSize: (base.fontSize ?? 16) * 0.92,
+            // Nastaliq: the script Urdu readers expect (tall glyphs → slightly smaller size).
+            style: AppTheme.urdu(base.copyWith(
+                fontSize: (base.fontSize ?? 16) * 0.8,
+                height: 1.7,
                 fontWeight: FontWeight.w400,
-                color: base.color?.withValues(alpha: 0.85) ?? Theme.of(context).colorScheme.onSurfaceVariant)),
+                color: base.color?.withValues(alpha: 0.85) ?? Theme.of(context).colorScheme.onSurfaceVariant))),
       ],
     );
   }

@@ -5,7 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/errors.dart';
 import '../../core/i18n.dart';
 import '../../data/repo.dart';
+import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ui.dart';
 
 class OtpScreen extends StatefulWidget {
   const OtpScreen({super.key, required this.phone});
@@ -38,22 +40,35 @@ class _OtpScreenState extends State<OtpScreen> {
         body: Narrow(
           maxWidth: 480,
           child: ListView(padding: const EdgeInsets.all(24), children: [
-            BiText(T.enterCode, style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text('Sent to ${widget.phone}'),
-            const SizedBox(height: 24),
-            TextField(
-              controller: _ctrl,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              textAlign: TextAlign.center,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: const TextStyle(fontSize: 28, letterSpacing: 12),
-              onChanged: (v) {
-                if (v.length == 6) _verify();
-              },
+            const FadeSlideIn(child: Align(alignment: Alignment.centerLeft, child: IconBadge(Icons.lock_open_rounded, size: 64))),
+            const SizedBox(height: 20),
+            FadeSlideIn(
+              delay: const Duration(milliseconds: 60),
+              child: BiText(T.enterCode, style: Theme.of(context).textTheme.headlineSmall),
             ),
+            const SizedBox(height: 6),
+            Text.rich(TextSpan(style: const TextStyle(color: AppColors.muted), children: [
+              const TextSpan(text: 'Sent to '),
+              TextSpan(text: widget.phone, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+            ])),
+            const SizedBox(height: 28),
+            FadeSlideIn(
+              delay: const Duration(milliseconds: 120),
+              child: TextField(
+                controller: _ctrl,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                textAlign: TextAlign.center,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: const TextStyle(fontSize: 32, letterSpacing: 18, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+                decoration: const InputDecoration(counterText: '', hintText: '••••••', fillColor: AppColors.mint),
+                onChanged: (v) {
+                  if (v.length == 6) _verify();
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _busy ? null : _verify,

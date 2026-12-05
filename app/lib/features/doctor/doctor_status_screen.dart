@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../core/i18n.dart';
 import '../../data/repo.dart';
 import '../../data/session.dart';
+import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ui.dart';
 
 /// Shown while verification is PENDING or after REJECTED.
 class DoctorStatusScreen extends StatelessWidget {
@@ -25,10 +27,13 @@ class DoctorStatusScreen extends StatelessWidget {
             final rejected = p?['verification_status'] == 'REJECTED';
             final scheme = Theme.of(context).colorScheme;
             return ListView(padding: const EdgeInsets.all(24), children: [
-              const SizedBox(height: 32),
-              Icon(rejected ? Icons.error_outline : Icons.hourglass_top,
-                  size: 72, color: rejected ? scheme.error : scheme.primary),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
+              Center(
+                child: rejected
+                    ? IconBadge(Icons.error_outline_rounded, color: scheme.error, size: 96)
+                    : const PulseIcon(icon: Icons.hourglass_top_rounded, size: 80),
+              ),
+              const SizedBox(height: 20),
               BiText(
                 rejected
                     ? ('Verification not approved', 'تصدیق منظور نہیں ہوئی')
@@ -40,11 +45,39 @@ class DoctorStatusScreen extends StatelessWidget {
               if (rejected)
                 Text('Reason: ${p?['rejection_reason'] ?? '-'}', textAlign: TextAlign.center)
               else
-                const Text(
-                  'Our team is checking your CNIC and degree. This usually takes less than 24 hours. '
-                  'Pull down to refresh.',
-                  textAlign: TextAlign.center,
-                ),
+                ...[
+                  const Text(
+                    'Our team is checking your CNIC and degree. This usually takes less than 24 hours. '
+                    'Pull down to refresh.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted, height: 1.5),
+                  ),
+                  const SizedBox(height: 24),
+                  SoftCard(
+                    child: Column(children: [
+                      for (final (i, (icon, label)) in const [
+                        (Icons.upload_file_rounded, 'Documents received'),
+                        (Icons.fact_check_rounded, 'Team verification'),
+                        (Icons.campaign_rounded, 'Start receiving leads'),
+                      ].indexed)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(children: [
+                            IconBadge(i == 0 ? Icons.check_rounded : icon,
+                                color: i == 0 ? AppColors.success : (i == 1 ? AppColors.primary : AppColors.muted),
+                                filled: i < 2, size: 36),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(label,
+                                  style: TextStyle(fontWeight: i == 1 ? FontWeight.w800 : FontWeight.w500,
+                                      color: i == 2 ? AppColors.muted : AppColors.ink)),
+                            ),
+                            if (i == 1) const Pill('In progress', color: AppColors.primary),
+                          ]),
+                        ),
+                    ]),
+                  ),
+                ],
               const SizedBox(height: 32),
               if (rejected)
                 FilledButton(

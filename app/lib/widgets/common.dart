@@ -3,6 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/errors.dart';
 import '../core/i18n.dart';
+import '../core/theme.dart';
+import 'ui.dart';
 
 /// FutureBuilder with pull-to-refresh, loading and error states.
 class AsyncList<T> extends StatefulWidget {
@@ -34,18 +36,24 @@ class AsyncListState<T> extends State<AsyncList<T>> {
         future: _future,
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const SkeletonList();
           }
           if (snap.hasError) {
             logError(snap.error!, snap.stackTrace);
-            return ListView(children: [
-              const SizedBox(height: 80),
-              Icon(Icons.cloud_off, size: 48, color: Theme.of(context).colorScheme.error),
+            return ListView(padding: const EdgeInsets.all(24), children: [
+              const SizedBox(height: 60),
+              const Center(child: IconBadge(Icons.wifi_off_rounded, color: AppColors.danger, size: 72)),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(errorText(snap.error!), textAlign: TextAlign.center),
               ),
-              Center(child: TextButton(onPressed: refresh, child: const Text('Retry · دوبارہ کوشش'))),
+              Center(
+                child: FilledButton.tonalIcon(
+                  onPressed: refresh,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry · دوبارہ کوشش'),
+                ),
+              ),
             ]);
           }
           final data = snap.data as T;
@@ -65,13 +73,20 @@ class EmptyState extends StatelessWidget {
   final Bi label;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(children: [
-          Icon(icon, size: 56, color: Theme.of(context).colorScheme.outline),
-          const SizedBox(height: 12),
-          BiText(label, center: true, style: Theme.of(context).textTheme.bodyLarge),
-        ]),
+  Widget build(BuildContext context) => FadeSlideIn(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(children: [
+            Container(
+              width: 112,
+              height: 112,
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.mint),
+              child: Icon(icon, size: 52, color: AppColors.primary),
+            ),
+            const SizedBox(height: 20),
+            BiText(label, center: true, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.muted)),
+          ]),
+        ),
       );
 }
 
@@ -80,12 +95,12 @@ class StatusChip extends StatelessWidget {
   final String status;
 
   static Color color(String s) => switch (s) {
-        'POSTED' || 'ACCEPTED' || 'PENDING_CALL' => const Color(0xFFB26A00),
-        'CALL_CONFIRMED' || 'ARRIVED' => const Color(0xFF1565C0),
-        'COMPLETED' => const Color(0xFF6A1B9A),
-        'SETTLED' => const Color(0xFF2E7D32),
-        'DISPUTED' => const Color(0xFFC62828),
-        _ => const Color(0xFF616161),
+        'POSTED' || 'ACCEPTED' || 'PENDING_CALL' => AppColors.warning,
+        'CALL_CONFIRMED' || 'ARRIVED' => AppColors.info,
+        'COMPLETED' => AppColors.violet,
+        'SETTLED' => AppColors.success,
+        'DISPUTED' => AppColors.danger,
+        _ => AppColors.muted,
       };
 
   @override
@@ -93,9 +108,13 @@ class StatusChip extends StatelessWidget {
     final c = color(status);
     final label = statusLabels[status]?.$1 ?? status;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
-      child: Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w600, fontSize: 12)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: c.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(30)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 7, height: 7, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Flexible(child: Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 12))),
+      ]),
     );
   }
 }
@@ -110,9 +129,9 @@ class InfoRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
-          Icon(icon, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          Icon(icon, size: 18, color: AppColors.primary.withValues(alpha: 0.75)),
           const SizedBox(width: 10),
-          Expanded(child: Text(text)),
+          Expanded(child: Text(text, style: const TextStyle(color: AppColors.ink))),
           if (trailing != null) trailing!,
         ]),
       );
@@ -123,8 +142,15 @@ class SectionTitle extends StatelessWidget {
   final Bi label;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-        child: Text(bi(label), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+        child: Row(children: [
+          Container(width: 4, height: 18, decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(4))),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(bi(label),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink)),
+          ),
+        ]),
       );
 }
 
@@ -184,7 +210,12 @@ Future<DateTime?> pickDateTime(BuildContext context, {DateTime? initial}) async 
   if (d == null || !context.mounted) return null;
   final t = await showTimePicker(
     context: context,
-    initialTime: initial != null ? TimeOfDay.fromDateTime(initial) : const TimeOfDay(hour: 17, minute: 0),
+    initialTime: initial != null
+        ? TimeOfDay.fromDateTime(initial)
+        // Evening by default, but never a time that has already passed today.
+        : (DateUtils.isSameDay(d, now) && now.hour >= 16)
+            ? (now.hour >= 23 ? const TimeOfDay(hour: 23, minute: 59) : TimeOfDay(hour: now.hour + 1, minute: 0))
+            : const TimeOfDay(hour: 17, minute: 0),
   );
   if (t == null) return null;
   return DateTime(d.year, d.month, d.day, t.hour, t.minute);
