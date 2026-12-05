@@ -379,6 +379,7 @@ export async function startGateway() {
       if (url.pathname.startsWith('/rest/v1')) return proxyRest(req, res, url);
       if (url.pathname.startsWith('/storage/v1')) return await handleStorage(req, res, url);
       if (url.pathname === '/healthz') return send(res, 200, { ok: true });
+      if (url.pathname.startsWith('/download/')) return serveDownload(req, res, url);
       if (cfg.singlePort && (req.method === 'GET' || req.method === 'HEAD')) return serveWeb(req, res);
       if (url.pathname === '/') return send(res, 200, { name: 'Hum-Dard backend', ok: true });
       send(res, 404, { message: 'Not found' });
@@ -399,4 +400,19 @@ export async function startGateway() {
 
   await runJobs();
   setInterval(runJobs, cfg.jobIntervalMs);
+}
+
+/** /download/<file> → files in deploy/download (the Android APK), sent as a download. */
+function serveDownload(req, res, url) {
+  const name = path.basename(decodeURIComponent(url.pathname));
+  const file = path.join(path.resolve(cfg.downloadDir), name);
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, { message: 'Not found' });
+  res.writeHead(200, {
+    'Content-Type': name.endsWith('.apk') ? 'application/vnd.android.package-archive' : 'application/octet-stream',
+    'Content-Disposition': `attachment; filename="${name}"`,
+    'Content-Length': fs.statSync(file).size,
+    'Cache-Control': 'no-cache',
+  });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(file).pipe(res);
 }

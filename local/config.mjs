@@ -43,6 +43,7 @@ export const cfg = {
   dataDir: path.join(DATA, 'pg'),
   storageDir: path.join(DATA, 'storage'),
   webRoot: e.WEB_ROOT || path.join(ROOT, 'app', 'build', 'web'),
+  downloadDir: e.DOWNLOAD_DIR || path.join(ROOT, 'deploy', 'download'), // APK for the website's download link
   pgPort: Number(e.PG_PORT || 54322),
   postgrestPort: Number(e.POSTGREST_PORT || 54330),
   gatewayPort,

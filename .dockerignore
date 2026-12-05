@@ -8,3 +8,4 @@ e2e
 .git
 .claude
 *.apk
+!deploy/download/humdard.apk

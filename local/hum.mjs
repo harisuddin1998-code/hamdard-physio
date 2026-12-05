@@ -156,6 +156,9 @@ function buildApk(apiUrl) {
     `--dart-define=SUPABASE_URL=${apiUrl}`, `--dart-define=SUPABASE_ANON_KEY=${anonKey()}`], opts);
   const out = path.join(ROOT, 'humdard.apk');
   fs.copyFileSync(path.join(appDir, 'build', 'app', 'outputs', 'flutter-apk', 'app-release.apk'), out);
+  // also served by the website at /download/humdard.apk
+  fs.mkdirSync(path.join(ROOT, 'deploy', 'download'), { recursive: true });
+  fs.copyFileSync(out, path.join(ROOT, 'deploy', 'download', 'humdard.apk'));
   console.log(`APK ready: ${out}`);
 }
 

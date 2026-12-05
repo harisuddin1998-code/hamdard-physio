@@ -27,6 +27,7 @@ COPY local/*.mjs local/package.json local/
 COPY local/sql local/sql
 COPY --from=deps /app/local/node_modules local/node_modules
 COPY deploy/web deploy/web
+COPY deploy/download deploy/download
 
 ENV PORT=8000 \
     HUMDARD_DATA_DIR=/data \

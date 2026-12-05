@@ -24,6 +24,7 @@ app/android/key.properties
 *.jks
 *.keystore
 *.apk
+!deploy/download/humdard.apk
 .gradle/
 
 # Test output & tooling

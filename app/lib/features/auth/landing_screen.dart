@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/i18n.dart';
 import '../../data/session.dart';
@@ -49,6 +51,13 @@ class LandingScreen extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 16),
+                // On the website, offer the Android app (served by the same server).
+                if (kIsWeb)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.android),
+                    label: const Text('Download Android app · ایپ ڈاؤن لوڈ'),
+                    onPressed: () => launchUrl(Uri.base.resolve('/download/humdard.apk'), webOnlyWindowName: '_self'),
+                  ),
                 TextButton(onPressed: () => context.push('/staff'), child: Text(bi(T.staffLogin))),
               ],
             ),
