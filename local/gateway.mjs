@@ -10,20 +10,27 @@ import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
 import { WebSocketServer } from 'ws';
-import { cfg, ROOT } from './config.mjs';
+import { cfg, DEV_JWT_SECRET } from './config.mjs';
 
 const db = new pg.Pool({ connectionString: cfg.dbUrl, max: 8 });
-const STORAGE_DIR = path.join(ROOT, 'local', '.data', 'storage');
+const STORAGE_DIR = cfg.storageDir;
 fs.mkdirSync(STORAGE_DIR, { recursive: true });
 
 // ───────────────────────── JWT ─────────────────────────
 const b64u = (b) => Buffer.from(b).toString('base64url');
-export function signJwt(claims) {
+function signWith(secret, claims) {
   const head = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const body = b64u(JSON.stringify(claims));
-  const sig = crypto.createHmac('sha256', cfg.jwtSecret).update(`${head}.${body}`).digest('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(`${head}.${body}`).digest('base64url');
   return `${head}.${body}.${sig}`;
 }
+export const signJwt = (claims) => signWith(cfg.jwtSecret, claims);
+
+/** Shipped inside every app build (public, like Supabase's anon key). It is signed with the dev secret, so the
+ *  gateway swaps it for an anon token signed with this server's private secret before PostgREST sees it. */
+const ANON_CLAIMS = { role: 'anon', iss: 'supabase-local', iat: 1764892800, exp: 2080512000 };
+export const PUBLIC_ANON_KEY = signWith(DEV_JWT_SECRET, ANON_CLAIMS);
+const SERVER_ANON_KEY = signWith(cfg.jwtSecret, ANON_CLAIMS);
 function verifyJwt(token) {
   try {
     const [h, b, s] = token.split('.');
@@ -163,6 +170,8 @@ function proxyRest(req, res, url) {
   const headers = { ...req.headers };
   delete headers.host;
   if (!headers.authorization && headers.apikey) headers.authorization = `Bearer ${headers.apikey}`;
+  if (headers.authorization === `Bearer ${PUBLIC_ANON_KEY}`) headers.authorization = `Bearer ${SERVER_ANON_KEY}`;
+  delete headers.apikey;
   const up = http.request({
     host: '127.0.0.1', port: cfg.postgrestPort, method: req.method,
     path: url.pathname.replace('/rest/v1', '') + url.search, headers,
@@ -342,6 +351,21 @@ async function runJobs() {
 }
 
 // ───────────────────────── servers ─────────────────────────
+const WEB_MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
+  '.wasm': 'application/wasm', '.png': 'image/png', '.ico': 'image/x-icon', '.css': 'text/css', '.otf': 'font/otf',
+  '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+function serveWeb(req, res) {
+  const webRoot = path.resolve(cfg.webRoot);
+  let u;
+  try { u = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { u = '/'; }
+  let file = path.join(webRoot, u);
+  if (!file.startsWith(webRoot) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(webRoot, 'index.html');
+  if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Web build missing — run: npm run build-web'); }
+  res.writeHead(200, { 'Content-Type': WEB_MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(file).pipe(res);
+}
+
 export async function startGateway() {
   const api = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') {
@@ -354,7 +378,9 @@ export async function startGateway() {
       if (url.pathname.startsWith('/auth/v1')) return await handleAuth(req, res, url);
       if (url.pathname.startsWith('/rest/v1')) return proxyRest(req, res, url);
       if (url.pathname.startsWith('/storage/v1')) return await handleStorage(req, res, url);
-      if (url.pathname === '/') return send(res, 200, { name: 'Hum-Dard local backend', ok: true });
+      if (url.pathname === '/healthz') return send(res, 200, { ok: true });
+      if (cfg.singlePort && (req.method === 'GET' || req.method === 'HEAD')) return serveWeb(req, res);
+      if (url.pathname === '/') return send(res, 200, { name: 'Hum-Dard backend', ok: true });
       send(res, 404, { message: 'Not found' });
     } catch (e) {
       log('💥', req.method, url.pathname, e.message);
@@ -365,19 +391,11 @@ export async function startGateway() {
   await listenChanges();
   await new Promise((ok) => api.listen(cfg.gatewayPort, '0.0.0.0', ok));
 
-  // Flutter web build (SPA)
-  const webRoot = path.join(ROOT, 'app', 'build', 'web');
-  const web = http.createServer((req, res) => {
-    const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    let file = path.join(webRoot, u);
-    if (!file.startsWith(webRoot) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(webRoot, 'index.html');
-    if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Web build missing — run: npm run build-web'); }
-    const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
-      '.wasm': 'application/wasm', '.png': 'image/png', '.ico': 'image/x-icon', '.css': 'text/css', '.otf': 'font/otf', '.ttf': 'font/ttf' };
-    res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    fs.createReadStream(file).pipe(res);
-  });
-  await new Promise((ok) => web.listen(cfg.webPort, '0.0.0.0', ok));
+  // Flutter web build (SPA): own port locally, same port as the API in production.
+  if (!cfg.singlePort) {
+    const web = http.createServer(serveWeb);
+    await new Promise((ok) => web.listen(cfg.webPort, '0.0.0.0', ok));
+  }
 
   await runJobs();
   setInterval(runJobs, cfg.jobIntervalMs);

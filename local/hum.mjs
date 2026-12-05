@@ -1,15 +1,19 @@
-// Hum-Dard local stack CLI.   node hum.mjs <setup|start|stop|reset|build-web|build-apk URL>
+// Hum-Dard local stack CLI.   node hum.mjs <setup|start|stop|reset|build-web|build-apk URL|build-deploy>
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import pg from 'pg';
 import { cfg, ROOT } from './config.mjs';
-import { signJwt, startGateway } from './gateway.mjs';
+import { PUBLIC_ANON_KEY, startGateway } from './gateway.mjs';
 
 const exe = (n) => path.join(cfg.pgBin, process.platform === 'win32' ? `${n}.exe` : n);
 const env = { ...process.env, PATH: `${cfg.pgBin}${path.delimiter}${process.env.PATH}` };
-const pgLog = path.join(ROOT, 'local', '.data', 'postgres.log');
+const pgLog = path.join(cfg.dataPath, 'postgres.log');
+// Postgres refuses to run as root (typical in containers) → run its tools as the "postgres" OS user.
+const asRoot = process.getuid?.() === 0;
+const pgCmd = (n, args) => (asRoot ? ['runuser', ['-u', 'postgres', '--', exe(n), ...args]] : [exe(n), args]);
+const runPg = (n, args, opts) => run(...pgCmd(n, args), opts);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function run(cmd, args, opts = {}) {
@@ -18,22 +22,25 @@ function run(cmd, args, opts = {}) {
 }
 
 // Fixed claims → the anon key is identical on every run, so the web build never goes stale.
-const anonKey = () => signJwt({ role: 'anon', iss: 'supabase-local', iat: 1764892800, exp: 2080512000 });
+const anonKey = () => PUBLIC_ANON_KEY; // same public key in every build; the server maps it (see gateway.mjs)
 
 function pgRunning() {
-  return spawnSync(exe('pg_ctl'), ['-D', cfg.dataDir, 'status'], { env }).status === 0;
+  return spawnSync(...pgCmd('pg_ctl', ['-D', cfg.dataDir, 'status']), { env }).status === 0;
 }
 
 async function startPostgres() {
+  fs.mkdirSync(cfg.dataPath, { recursive: true });
   if (!fs.existsSync(cfg.pgBin)) throw new Error(`PostgreSQL binaries not found at ${cfg.pgBin}`);
   if (!fs.existsSync(path.join(cfg.dataDir, 'PG_VERSION'))) {
     console.log('• Creating database cluster…');
-    fs.mkdirSync(path.dirname(cfg.dataDir), { recursive: true });
-    run(exe('initdb'), ['-D', cfg.dataDir, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
+    fs.mkdirSync(cfg.dataDir, { recursive: true });
+    if (asRoot) run('chown', ['-R', 'postgres:postgres', cfg.dataDir]);
+    runPg('initdb', ['-D', cfg.dataDir, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
   }
   if (!pgRunning()) {
     console.log(`• Starting PostgreSQL on :${cfg.pgPort}`);
-    run(exe('pg_ctl'), ['-D', cfg.dataDir, '-o', `-p ${cfg.pgPort} -c listen_addresses=127.0.0.1`, '-l', pgLog, '-w', 'start'],
+    if (asRoot) { fs.writeFileSync(pgLog, ''); run('chown', ['postgres:postgres', pgLog]); }
+    runPg('pg_ctl', ['-D', cfg.dataDir, '-o', `-p ${cfg.pgPort} -c listen_addresses=127.0.0.1`, '-l', pgLog, '-w', 'start'],
       { stdio: 'ignore' });
   }
 }
@@ -43,7 +50,24 @@ async function migrate() {
   await c.connect();
   try {
     const done = (await c.query(`select to_regclass('public.profiles') is not null as ok`)).rows[0].ok;
-    if (done) return console.log('• Database already migrated');
+    if (done) console.log('• Database already migrated');
+    else await applyMigrations(c);
+    if (cfg.adminPassword) {
+      // production: ops login comes from ADMIN_EMAIL / ADMIN_PASSWORD (env), re-applied on every start
+      await c.query(`update auth.users set email = $1, encrypted_password = crypt($2, gen_salt('bf'))
+                     where id = (select id from public.profiles where role = 'ADMIN' order by created_at limit 1)`,
+        [cfg.adminEmail, cfg.adminPassword]);
+      await c.query(`update public.profiles set email = $1
+                     where id = (select id from public.profiles where role = 'ADMIN' order by created_at limit 1)`, [cfg.adminEmail]);
+      console.log(`• Ops login set for ${cfg.adminEmail}`);
+    }
+  } finally {
+    await c.end();
+  }
+}
+
+async function applyMigrations(c) {
+  {
     const mig = path.join(ROOT, 'supabase', 'migrations');
     const files = [
       path.join(ROOT, 'local', 'sql', '00_bootstrap.sql'),
@@ -59,8 +83,6 @@ async function migrate() {
       await c.query(sql);
       console.log('ok');
     }
-  } finally {
-    await c.end();
   }
 }
 
@@ -76,7 +98,7 @@ async function start() {
   await startPostgres();
   await migrate();
 
-  const conf = path.join(ROOT, 'local', '.data', 'postgrest.conf');
+  const conf = path.join(cfg.dataPath, 'postgrest.conf');
   fs.writeFileSync(conf, [
     `db-uri = "postgres://authenticator:authenticator-local@127.0.0.1:${cfg.pgPort}/postgres"`,
     'db-schemas = "public"',
@@ -92,8 +114,9 @@ async function start() {
   await waitHttp(cfg.postgrestPort);
 
   await startGateway();
-  fs.writeFileSync(path.join(ROOT, 'local', '.data', 'anon-key.txt'), anonKey());
-  console.log(`
+  fs.writeFileSync(path.join(cfg.dataPath, 'anon-key.txt'), anonKey());
+  if (cfg.singlePort) console.log(`Hum-Dard running on :${cfg.gatewayPort} (${cfg.publicUrl}) — app, API and realtime on one port`);
+  else console.log(`
   ┌──────────────────────────────────────────────────────────────┐
   │  Hum-Dard local stack is running                              │
   │  App (web)      http://localhost:${cfg.webPort}                         │
@@ -105,7 +128,7 @@ async function start() {
 
   const shutdown = () => {
     pgrst.kill();
-    spawnSync(exe('pg_ctl'), ['-D', cfg.dataDir, '-m', 'fast', 'stop'], { env, stdio: 'ignore' });
+    spawnSync(...pgCmd('pg_ctl', ['-D', cfg.dataDir, '-m', 'fast', 'stop']), { env, stdio: 'ignore' });
     process.exit(0);
   };
   process.on('SIGINT', shutdown);
@@ -136,6 +159,15 @@ function buildApk(apiUrl) {
   console.log(`APK ready: ${out}`);
 }
 
+/** Web build for the server (deploy/web, committed): no URL baked in → it uses the host it is served from. */
+function buildDeploy() {
+  const appDir = path.join(ROOT, 'app');
+  const opts = { cwd: appDir, stdio: 'inherit', env, shell: process.platform === 'win32' };
+  run(cfg.flutter, ['pub', 'get'], opts);
+  run(cfg.flutter, ['build', 'web', '--release', '--output', path.join(ROOT, 'deploy', 'web'),
+    `--dart-define=SUPABASE_ANON_KEY=${anonKey()}`], opts);
+}
+
 const cmd = process.argv[2];
 try {
   if (cmd === 'setup') { await startPostgres(); await migrate(); console.log('Done. Run: npm start'); process.exit(0); }
@@ -147,7 +179,8 @@ try {
     console.log('Local data wiped. Run: npm run setup');
   } else if (cmd === 'build-web') buildWeb();
   else if (cmd === 'build-apk') buildApk(process.argv[3]);
-  else console.log('usage: node hum.mjs <setup|start|stop|reset|build-web|build-apk URL>');
+  else if (cmd === 'build-deploy') buildDeploy();
+  else console.log('usage: node hum.mjs <setup|start|stop|reset|build-web|build-apk URL|build-deploy>');
 } catch (e) {
   console.error('✗', e.message);
   if (fs.existsSync(pgLog)) console.error(fs.readFileSync(pgLog, 'utf8').split('\n').slice(-15).join('\n'));

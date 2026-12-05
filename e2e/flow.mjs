@@ -6,7 +6,7 @@ import path from 'node:path';
 import pg from 'pg';
 import { launch, openAs, makePng, sleep } from './lib.mjs';
 
-const db = new pg.Client({ connectionString: 'postgres://postgres@127.0.0.1:54322/postgres' });
+const db = new pg.Client({ connectionString: process.env.DB_URL || 'postgres://postgres@127.0.0.1:54322/postgres' });
 await db.connect();
 const q1 = async (sql, p) => (await db.query(sql, p)).rows[0];
 
@@ -124,7 +124,7 @@ try {
   admin = await openAs(browser, 'ops');
   await admin.tap('Operations staff login');
   await admin.fill('Email', 'admin@humdard.local');
-  await admin.fill('Password', 'admin123');
+  await admin.fill('Password', process.env.ADMIN_PASSWORD || 'admin123');
   await admin.tap('Log in', { exact: true, wait: 3000 });
   await admin.waitFor('Hum-Dard Operations');
   await admin.shot('overview');

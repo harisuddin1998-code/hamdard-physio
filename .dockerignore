@@ -1,0 +1,10 @@
+**/node_modules
+**/.dart_tool
+app/build
+app/android
+app/web
+local/.data
+e2e
+.git
+.claude
+*.apk

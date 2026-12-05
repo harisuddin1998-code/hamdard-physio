@@ -87,7 +87,26 @@ This runs the whole lifecycle against real Postgres (PGlite, in-process) with Su
 - every scheduler job;
 - a ledger replay that must equal the wallet balances.
 
-## Going to production
+### Without Docker (Windows, everything on one PC)
+`local/` runs a Supabase-compatible stack from portable binaries: PostgreSQL 17, PostgREST, and a Node gateway for auth, storage, realtime and the scheduler.
+```bash
+cd local && npm install
+node hum.mjs setup        # create + migrate the database
+node hum.mjs build-web    # Flutter web build
+node hum.mjs start        # app http://localhost:3000 · API :54321 · OTP 123456 · ops admin@humdard.local / admin123
+node hum.mjs build-apk http://<PC-IP>:54321   # Android APK → humdard.apk
+```
+End-to-end browser test of every flow: `cd e2e && npm install && node wipe.mjs && node flow.mjs`. Screenshots go to `e2e/shots/`.
+
+## Deploy as one container (any Docker host / hosting panel)
+The root `Dockerfile` packs PostgreSQL, PostgREST, the gateway and the prebuilt web app (`deploy/web`) behind **one port** (`$PORT`, default 8080). Keep `/data` on a persistent volume. It holds the database, uploads and the secrets generated on first boot.
+
+- **Ops login:** `admin@humdard.local`. The password is in `/data/admin-password.txt`, or set it with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+- **Optional env:** `PUBLIC_URL`, `HUMDARD_JWT_SECRET`, `HUMDARD_OTP`. `HUMDARD_OTP` is `123456` by default (demo OTP until an SMS provider is connected); set it to `random` for random codes.
+- **Rebuild the web app** after changing app code: `node local/hum.mjs build-deploy`.
+- **Android:** `node local/hum.mjs build-apk https://<your-domain>`.
+
+## Going to production (hosted Supabase)
 1. Create a Supabase project, then run `supabase link` and `supabase db push`. Enable the **pg_cron** extension (Dashboard → Database → Extensions) before pushing.
 2. Turn on an SMS provider for phone auth. For Pakistani gateways, use the **Send SMS Auth Hook**. Remove the `test_otp` numbers.
 3. Under Auth settings, turn off email signups: staff accounts are created by invite only.

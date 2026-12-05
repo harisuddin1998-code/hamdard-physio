@@ -1,7 +1,12 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 /// Pass at build/run time:
 ///   flutter run --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUPABASE_ANON_KEY=eyJ...
 class AppConfig {
-  static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  static const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+
+  /// Web builds without SUPABASE_URL talk to the server they were loaded from (app + API on one host).
+  static String get supabaseUrl => _supabaseUrl.isNotEmpty ? _supabaseUrl : (kIsWeb ? Uri.base.origin : '');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
   /// Platform's Easypaisa/JazzCash account doctors send top-ups to (shown on the top-up screen).

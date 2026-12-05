@@ -1,6 +1,6 @@
 // Wipe all transactional data (keeps cities, areas and the ops admin) so flow.mjs can rerun on a running stack.
 import pg from 'pg';
-const db = new pg.Client({ connectionString: 'postgres://postgres@127.0.0.1:54322/postgres' });
+const db = new pg.Client({ connectionString: process.env.DB_URL || 'postgres://postgres@127.0.0.1:54322/postgres' });
 await db.connect();
 await db.query(`
   truncate disputes, ops_flags, patient_alerts, appointment_status_history, doctor_patient_links,
