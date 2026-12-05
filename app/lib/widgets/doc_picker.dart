@@ -29,21 +29,21 @@ class DocPickerTile extends StatelessWidget {
   final bool required;
 
   Future<void> _pick(BuildContext context) async {
-    final r = await FilePicker.platform.pickFiles(
+    final f = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', if (allowPdf) 'pdf'],
-      withData: true,
     );
-    final f = r?.files.single;
-    if (f == null || f.bytes == null) return;
-    if (f.size > 5 * 1024 * 1024) {
+    if (f == null) return;
+    final size = f.lengthSync() ?? await f.length() ?? 0;
+    if (size > 5 * 1024 * 1024) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('File must be under 5 MB · فائل 5MB سے کم ہو')));
       }
       return;
     }
-    onChanged(PickedDoc(f.bytes!, (f.extension ?? 'jpg').toLowerCase(), f.name));
+    final bytes = await f.readAsBytes();
+    onChanged(PickedDoc(bytes, (f.extension ?? 'jpg').toLowerCase(), f.name));
   }
 
   @override
