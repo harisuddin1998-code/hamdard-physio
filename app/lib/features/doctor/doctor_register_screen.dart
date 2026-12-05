@@ -1,0 +1,287 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/errors.dart';
+import '../../core/i18n.dart';
+import '../../data/repo.dart';
+import '../../data/session.dart';
+import '../../widgets/area_picker.dart';
+import '../../widgets/common.dart';
+import '../../widgets/doc_picker.dart';
+import '../../widgets/location.dart';
+
+/// Online registration: identity, credentials, service area, payout details.
+class DoctorRegisterScreen extends StatefulWidget {
+  const DoctorRegisterScreen({super.key});
+  @override
+  State<DoctorRegisterScreen> createState() => _DoctorRegisterScreenState();
+}
+
+class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _cnic = TextEditingController();
+  final _license = TextEditingController();
+  final _experience = TextEditingController();
+  final _accountNo = TextEditingController();
+  final _accountTitle = TextEditingController();
+
+  PickedDoc? _cnicFront, _cnicBack, _degreeDoc, _licenseDoc;
+  String _degree = 'DPT';
+  String? _gender;
+  int? _cityId;
+  Set<int> _areaIds = {};
+  int _radius = 5;
+  LatLng? _base;
+  String _payout = 'EASYPAISA';
+  bool _consent = false;
+  bool _busy = false;
+  String _progress = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _prefill();
+  }
+
+  /// Rejected doctors resubmit: prefill text fields (documents must be re-uploaded).
+  Future<void> _prefill() async {
+    final p = await Repo.myDoctorProfile();
+    if (p == null || !mounted) return;
+    setState(() {
+      _name.text = p['full_name'] ?? '';
+      _cnic.text = p['cnic_number'] ?? '';
+      _license.text = p['license_number'] ?? '';
+      _experience.text = '${p['experience_years'] ?? ''}';
+      _accountNo.text = p['payout_account_no'] ?? '';
+      _accountTitle.text = p['payout_account_title'] ?? '';
+      _degree = p['degree_title'] ?? 'DPT';
+      _gender = p['gender'];
+      _cityId = p['city_id'];
+      _areaIds = {for (final a in (p['doctor_areas'] as List? ?? [])) a['area_id'] as int};
+      _radius = p['travel_radius_km'] ?? 5;
+      _payout = p['payout_method'] ?? 'EASYPAISA';
+    });
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    if (_cnicFront == null || _cnicBack == null || _degreeDoc == null) {
+      showOk(context, 'Upload CNIC (front & back) and degree · شناختی کارڈ اور ڈگری اپ لوڈ کریں');
+      return;
+    }
+    if (_areaIds.isEmpty) {
+      showOk(context, bi(('Select at least one area.', 'کم از کم ایک علاقہ منتخب کریں۔')));
+      return;
+    }
+    if (!_consent) {
+      showOk(context, 'Please accept the terms · شرائط قبول کریں');
+      return;
+    }
+    setState(() => _busy = true);
+    final session = SessionScope.of(context);
+    final ok = await guarded(context, () async {
+      Future<String> up(String label, PickedDoc d) {
+        setState(() => _progress = 'Uploading $label…');
+        return Repo.upload('doctor-docs', label, d.bytes, d.ext);
+      }
+
+      final front = await up('cnic_front', _cnicFront!);
+      final back = await up('cnic_back', _cnicBack!);
+      final degree = await up('degree', _degreeDoc!);
+      final license = _licenseDoc == null ? null : await up('license', _licenseDoc!);
+      setState(() => _progress = 'Submitting…');
+      await Repo.registerDoctor({
+        'p_full_name': _name.text.trim(),
+        'p_cnic_number': _cnic.text.trim(),
+        'p_cnic_front_path': front,
+        'p_cnic_back_path': back,
+        'p_degree_title': _degree,
+        'p_degree_doc_path': degree,
+        'p_license_number': _license.text.trim().isEmpty ? null : _license.text.trim(),
+        'p_license_doc_path': license,
+        'p_experience_years': int.parse(_experience.text),
+        'p_gender': _gender,
+        'p_city_id': _cityId,
+        'p_area_ids': _areaIds.toList(),
+        'p_travel_radius_km': _radius,
+        'p_base_lat': _base?.lat,
+        'p_base_lng': _base?.lng,
+        'p_payout_method': _payout,
+        'p_payout_account_no': _accountNo.text.trim(),
+        'p_payout_account_title': _accountTitle.text.trim(),
+      });
+    });
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _progress = '';
+    });
+    if (ok) {
+      session.wantsDoctor = false;
+      await session.reload(); // router moves to the "under review" screen
+    }
+  }
+
+  String? _req(String? v) => (v ?? '').trim().isEmpty ? 'Required · ضروری' : null;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: const Text('Physiotherapist registration'),
+          actions: [
+            TextButton(onPressed: () => SessionScope.of(context).signOut(), child: const Text('Log out')),
+          ],
+        ),
+        body: Narrow(
+          child: Form(
+            key: _form,
+            child: ListView(padding: const EdgeInsets.all(16), children: [
+              const BiText(('Join Hum-Dard', 'ہم درد میں شامل ہوں')),
+              const SizedBox(height: 4),
+              Text('Our team verifies every physiotherapist before they can see patient leads.',
+                  style: Theme.of(context).textTheme.bodySmall),
+              const SectionTitle(('Identity', 'شناخت')),
+              TextFormField(
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Full name (as on CNIC) *'),
+                validator: _req,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _cnic,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, _CnicFormatter()],
+                decoration: const InputDecoration(labelText: 'CNIC number *', hintText: '35202-1234567-1'),
+                validator: (v) =>
+                    RegExp(r'^\d{5}-\d{7}-\d$').hasMatch(v ?? '') ? null : 'Format: 35202-1234567-1',
+              ),
+              const SizedBox(height: 12),
+              DocPickerTile(
+                  label: ('CNIC front', 'شناختی کارڈ سامنے'),
+                  value: _cnicFront,
+                  allowPdf: false,
+                  onChanged: (d) => setState(() => _cnicFront = d)),
+              DocPickerTile(
+                  label: ('CNIC back', 'شناختی کارڈ پیچھے'),
+                  value: _cnicBack,
+                  allowPdf: false,
+                  onChanged: (d) => setState(() => _cnicBack = d)),
+              const SizedBox(height: 4),
+              DropdownButtonFormField<String>(
+                value: _gender,
+                decoration: const InputDecoration(labelText: 'Gender (patients may prefer)'),
+                items: const [
+                  DropdownMenuItem(value: 'FEMALE', child: Text('Female')),
+                  DropdownMenuItem(value: 'MALE', child: Text('Male')),
+                  DropdownMenuItem(value: 'OTHER', child: Text('Other')),
+                ],
+                onChanged: (v) => setState(() => _gender = v),
+              ),
+              const SectionTitle(('Qualifications', 'تعلیمی قابلیت')),
+              DropdownButtonFormField<String>(
+                value: _degree,
+                decoration: const InputDecoration(labelText: 'Degree *'),
+                items: const ['DPT', 'BSPT', 'MSPT', 'PhD PT']
+                    .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                    .toList(),
+                onChanged: (v) => setState(() => _degree = v!),
+              ),
+              const SizedBox(height: 12),
+              DocPickerTile(
+                  label: ('Degree certificate', 'ڈگری'),
+                  value: _degreeDoc,
+                  onChanged: (d) => setState(() => _degreeDoc = d)),
+              TextFormField(
+                controller: _license,
+                decoration: const InputDecoration(labelText: 'License / council registration no.'),
+              ),
+              const SizedBox(height: 12),
+              DocPickerTile(
+                  label: ('License', 'لائسنس'),
+                  value: _licenseDoc,
+                  required: false,
+                  onChanged: (d) => setState(() => _licenseDoc = d)),
+              TextFormField(
+                controller: _experience,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(labelText: 'Years of experience *'),
+                validator: (v) => int.tryParse(v ?? '') == null ? 'Required' : null,
+              ),
+              const SectionTitle(('Service area', 'کام کا علاقہ')),
+              ServiceAreaPicker(
+                cityId: _cityId,
+                areaIds: _areaIds,
+                radiusKm: _radius,
+                onChanged: (c, a, r) => setState(() {
+                  _cityId = c;
+                  _areaIds = a;
+                  _radius = r;
+                }),
+              ),
+              LocationButton(
+                  label: ('Set my base location (for radius)', 'میری بنیادی لوکیشن'),
+                  value: _base,
+                  onChanged: (p) => setState(() => _base = p)),
+              const SectionTitle(('Payout account', 'ادائیگی اکاؤنٹ')),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'EASYPAISA', label: Text('Easypaisa')),
+                  ButtonSegment(value: 'JAZZCASH', label: Text('JazzCash')),
+                ],
+                selected: {_payout},
+                onSelectionChanged: (s) => setState(() => _payout = s.first),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _accountNo,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Account / mobile number *'),
+                validator: _req,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _accountTitle,
+                decoration: const InputDecoration(labelText: 'Account title *'),
+                validator: _req,
+              ),
+              const SizedBox(height: 16),
+              CheckboxListTile(
+                value: _consent,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (v) => setState(() => _consent = v ?? false),
+                title: const Text(
+                    'I confirm my documents are genuine and agree that a one-time lead fee is charged from my '
+                    'prepaid wallet for the first session with each new patient (Rs. 350 / 600 / 1,000 by session rate). '
+                    'Repeat sessions have no platform fee.'),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: _busy ? Text(_progress) : const Text('Submit for verification · تصدیق کے لیے جمع کریں'),
+              ),
+              const SizedBox(height: 32),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// 3520212345671 → 35202-1234567-1
+class _CnicFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final d = newValue.text.replaceAll('-', '');
+    final digits = d.length > 13 ? d.substring(0, 13) : d;
+    final b = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i == 5 || i == 12) b.write('-');
+      b.write(digits[i]);
+    }
+    final t = b.toString();
+    return TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
+  }
+}

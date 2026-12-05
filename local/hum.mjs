@@ -1,0 +1,155 @@
+// Hum-Dard local stack CLI.   node hum.mjs <setup|start|stop|reset|build-web|build-apk URL>
+import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import pg from 'pg';
+import { cfg, ROOT } from './config.mjs';
+import { signJwt, startGateway } from './gateway.mjs';
+
+const exe = (n) => path.join(cfg.pgBin, process.platform === 'win32' ? `${n}.exe` : n);
+const env = { ...process.env, PATH: `${cfg.pgBin}${path.delimiter}${process.env.PATH}` };
+const pgLog = path.join(ROOT, 'local', '.data', 'postgres.log');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function run(cmd, args, opts = {}) {
+  const r = spawnSync(cmd, args, { stdio: 'inherit', env, ...opts });
+  if (r.status !== 0) throw new Error(`${path.basename(cmd)} failed (exit ${r.status})`);
+}
+
+// Fixed claims → the anon key is identical on every run, so the web build never goes stale.
+const anonKey = () => signJwt({ role: 'anon', iss: 'supabase-local', iat: 1764892800, exp: 2080512000 });
+
+function pgRunning() {
+  return spawnSync(exe('pg_ctl'), ['-D', cfg.dataDir, 'status'], { env }).status === 0;
+}
+
+async function startPostgres() {
+  if (!fs.existsSync(cfg.pgBin)) throw new Error(`PostgreSQL binaries not found at ${cfg.pgBin}`);
+  if (!fs.existsSync(path.join(cfg.dataDir, 'PG_VERSION'))) {
+    console.log('• Creating database cluster…');
+    fs.mkdirSync(path.dirname(cfg.dataDir), { recursive: true });
+    run(exe('initdb'), ['-D', cfg.dataDir, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
+  }
+  if (!pgRunning()) {
+    console.log(`• Starting PostgreSQL on :${cfg.pgPort}`);
+    run(exe('pg_ctl'), ['-D', cfg.dataDir, '-o', `-p ${cfg.pgPort} -c listen_addresses=127.0.0.1`, '-l', pgLog, '-w', 'start'],
+      { stdio: 'ignore' });
+  }
+}
+
+async function migrate() {
+  const c = new pg.Client({ connectionString: cfg.dbUrl });
+  await c.connect();
+  try {
+    const done = (await c.query(`select to_regclass('public.profiles') is not null as ok`)).rows[0].ok;
+    if (done) return console.log('• Database already migrated');
+    const mig = path.join(ROOT, 'supabase', 'migrations');
+    const files = [
+      path.join(ROOT, 'local', 'sql', '00_bootstrap.sql'),
+      ...fs.readdirSync(mig).filter((f) => f.endsWith('.sql')).sort().map((f) => path.join(mig, f)),
+      path.join(ROOT, 'supabase', 'seed.sql'),
+      path.join(ROOT, 'local', 'sql', '90_local_after.sql'),
+    ];
+    for (const f of files) {
+      let sql = fs.readFileSync(f, 'utf8');
+      // pg_cron is not available in the portable Windows build; the gateway runs the same job every minute.
+      if (f.endsWith('_platform.sql')) sql = sql.split('-- ───────────── Scheduler')[0];
+      process.stdout.write(`• Applying ${path.relative(ROOT, f)} … `);
+      await c.query(sql);
+      console.log('ok');
+    }
+  } finally {
+    await c.end();
+  }
+}
+
+function waitHttp(port, tries = 60) {
+  return new Promise((ok, fail) => {
+    const attempt = (n) => http.get({ host: '127.0.0.1', port, path: '/' }, (r) => { r.resume(); ok(); })
+      .on('error', () => (n > 0 ? setTimeout(() => attempt(n - 1), 500) : fail(new Error(`port ${port} not ready`))));
+    attempt(tries);
+  });
+}
+
+async function start() {
+  await startPostgres();
+  await migrate();
+
+  const conf = path.join(ROOT, 'local', '.data', 'postgrest.conf');
+  fs.writeFileSync(conf, [
+    `db-uri = "postgres://authenticator:authenticator-local@127.0.0.1:${cfg.pgPort}/postgres"`,
+    'db-schemas = "public"',
+    'db-anon-role = "anon"',
+    `jwt-secret = "${cfg.jwtSecret}"`,
+    `server-host = "127.0.0.1"`,
+    `server-port = ${cfg.postgrestPort}`,
+    'log-level = "warn"',
+  ].join('\n'));
+  console.log(`• Starting PostgREST on :${cfg.postgrestPort}`);
+  const pgrst = spawn(cfg.postgrestExe, [conf], { env, stdio: ['ignore', 'inherit', 'inherit'] });
+  pgrst.on('exit', (code) => { console.error(`PostgREST exited (${code})`); process.exit(1); });
+  await waitHttp(cfg.postgrestPort);
+
+  await startGateway();
+  fs.writeFileSync(path.join(ROOT, 'local', '.data', 'anon-key.txt'), anonKey());
+  console.log(`
+  ┌──────────────────────────────────────────────────────────────┐
+  │  Hum-Dard local stack is running                              │
+  │  App (web)      http://localhost:${cfg.webPort}                         │
+  │  API            ${cfg.publicUrl}                        │
+  │  Phone login    any 03xx number · OTP 123456                  │
+  │  Ops login      admin@humdard.local / admin123                │
+  │  Ctrl+C to stop                                               │
+  └──────────────────────────────────────────────────────────────┘`);
+
+  const shutdown = () => {
+    pgrst.kill();
+    spawnSync(exe('pg_ctl'), ['-D', cfg.dataDir, '-m', 'fast', 'stop'], { env, stdio: 'ignore' });
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+function buildWeb() {
+  const appDir = path.join(ROOT, 'app');
+  const opts = { cwd: appDir, stdio: 'inherit', env, shell: process.platform === 'win32' };
+  if (!fs.existsSync(path.join(appDir, 'web'))) {
+    run(cfg.flutter, ['create', '.', '--platforms=web,android', '--project-name', 'humdard'], opts);
+  }
+  run(cfg.flutter, ['pub', 'get'], opts);
+  run(cfg.flutter, ['build', 'web', '--release',
+    `--dart-define=SUPABASE_URL=${cfg.publicUrl}`, `--dart-define=SUPABASE_ANON_KEY=${anonKey()}`], opts);
+}
+
+/** Release APK. The phone can't reach "localhost", so pass the PC's address: node hum.mjs build-apk http://192.168.x.x:54321 */
+function buildApk(apiUrl) {
+  if (!apiUrl || apiUrl.includes('localhost')) throw new Error('usage: node hum.mjs build-apk http://<PC-IP>:54321');
+  const appDir = path.join(ROOT, 'app');
+  const opts = { cwd: appDir, stdio: 'inherit', env, shell: process.platform === 'win32' };
+  run(cfg.flutter, ['pub', 'get'], opts);
+  run(cfg.flutter, ['build', 'apk', '--release',
+    `--dart-define=SUPABASE_URL=${apiUrl}`, `--dart-define=SUPABASE_ANON_KEY=${anonKey()}`], opts);
+  const out = path.join(ROOT, 'humdard.apk');
+  fs.copyFileSync(path.join(appDir, 'build', 'app', 'outputs', 'flutter-apk', 'app-release.apk'), out);
+  console.log(`APK ready: ${out}`);
+}
+
+const cmd = process.argv[2];
+try {
+  if (cmd === 'setup') { await startPostgres(); await migrate(); console.log('Done. Run: npm start'); process.exit(0); }
+  else if (cmd === 'start') await start();
+  else if (cmd === 'stop') { run(exe('pg_ctl'), ['-D', cfg.dataDir, '-m', 'fast', 'stop']); }
+  else if (cmd === 'reset') {
+    if (pgRunning()) run(exe('pg_ctl'), ['-D', cfg.dataDir, '-m', 'fast', 'stop']);
+    fs.rmSync(path.join(ROOT, 'local', '.data'), { recursive: true, force: true });
+    console.log('Local data wiped. Run: npm run setup');
+  } else if (cmd === 'build-web') buildWeb();
+  else if (cmd === 'build-apk') buildApk(process.argv[3]);
+  else console.log('usage: node hum.mjs <setup|start|stop|reset|build-web|build-apk URL>');
+} catch (e) {
+  console.error('✗', e.message);
+  if (fs.existsSync(pgLog)) console.error(fs.readFileSync(pgLog, 'utf8').split('\n').slice(-15).join('\n'));
+  process.exit(1);
+}

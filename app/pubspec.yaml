@@ -1,0 +1,25 @@
+name: humdard
+description: "Hum-Dard (ہم درد) — on-demand home physiotherapy marketplace."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  supabase_flutter: ^2.8.0
+  go_router: ^14.6.0
+  file_picker: ^8.1.0
+  geolocator: ^13.0.0
+  url_launcher: ^6.3.0
+  intl: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

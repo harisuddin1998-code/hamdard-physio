@@ -1,0 +1,17 @@
+{
+  "name": "humdard-local",
+  "private": true,
+  "type": "module",
+  "description": "Docker-free local backend for Hum-Dard (PostgreSQL + PostgREST + Supabase-compatible gateway)",
+  "scripts": {
+    "setup": "node hum.mjs setup",
+    "start": "node hum.mjs start",
+    "stop": "node hum.mjs stop",
+    "reset": "node hum.mjs reset",
+    "build-web": "node hum.mjs build-web"
+  },
+  "dependencies": {
+    "pg": "^8.13.0",
+    "ws": "^8.18.0"
+  }
+}

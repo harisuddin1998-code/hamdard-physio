@@ -1,0 +1,32 @@
+# Flutter / Dart
+app/.dart_tool/
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+*.iml
+.idea/
+
+# Supabase
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+.env
+
+# Node (db tests)
+node_modules/
+
+# Local stack
+local/.data/
+
+# Android / release artifacts
+app/android/local.properties
+app/android/key.properties
+*.jks
+*.keystore
+*.apk
+.gradle/
+
+# Test output & tooling
+e2e/shots/
+e2e/fixtures/
+.claude/
