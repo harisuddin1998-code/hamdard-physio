@@ -99,7 +99,7 @@ node hum.mjs build-apk http://<PC-IP>:54321   # Android APK → humdard.apk
 End-to-end browser test of every flow: `cd e2e && npm install && node wipe.mjs && node flow.mjs`. Screenshots go to `e2e/shots/`.
 
 ## Deploy as one container (any Docker host / hosting panel)
-The root `Dockerfile` packs PostgreSQL, PostgREST, the gateway and the prebuilt web app (`deploy/web`) behind **one port** (`$PORT`, default 8080). Keep `/data` on a persistent volume. It holds the database, uploads and the secrets generated on first boot.
+The root `Dockerfile` packs PostgreSQL, PostgREST, the gateway and the prebuilt web app (`deploy/web`) behind **one port** (`$PORT`, default 8000). Keep `/data` on a persistent volume. It holds the database, uploads and the secrets generated on first boot.
 
 - **Ops login:** `admin@humdard.local`. The password is in `/data/admin-password.txt`, or set it with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 - **Optional env:** `PUBLIC_URL`, `HUMDARD_JWT_SECRET`, `HUMDARD_OTP`. `HUMDARD_OTP` is `123456` by default (demo OTP until an SMS provider is connected); set it to `random` for random codes.
