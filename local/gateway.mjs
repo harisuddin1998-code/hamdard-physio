@@ -353,13 +353,20 @@ async function runJobs() {
 // ───────────────────────── servers ─────────────────────────
 const WEB_MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
   '.wasm': 'application/wasm', '.png': 'image/png', '.ico': 'image/x-icon', '.css': 'text/css', '.otf': 'font/otf',
-  '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+  '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml' };
 function serveWeb(req, res) {
   const webRoot = path.resolve(cfg.webRoot);
   let u;
   try { u = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { u = '/'; }
+  // The app lives under /app/ (its <base href>), so /app needs the trailing slash.
+  if (u === '/app') { res.writeHead(301, { Location: '/app/' }); return res.end(); }
+  const isFile = (f) => f.startsWith(webRoot) && fs.existsSync(f) && fs.statSync(f).isFile();
   let file = path.join(webRoot, u);
-  if (!file.startsWith(webRoot) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(webRoot, 'index.html');
+  if (!isFile(file) && isFile(path.join(file, 'index.html'))) file = path.join(file, 'index.html');
+  // Unknown paths: the app's shell under /app/, the website's home page elsewhere.
+  if (!isFile(file)) file = path.join(webRoot, u.startsWith('/app/') ? 'app' : '', 'index.html');
   if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Web build missing — run: npm run build-web'); }
   res.writeHead(200, { 'Content-Type': WEB_MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
   if (req.method === 'HEAD') return res.end();
@@ -394,7 +401,8 @@ export async function startGateway() {
 
   // Flutter web build (SPA): own port locally, same port as the API in production.
   if (!cfg.singlePort) {
-    const web = http.createServer(serveWeb);
+    const web = http.createServer((req, res) => (req.url.startsWith('/download/')
+      ? serveDownload(req, res, new URL(req.url, 'http://x')) : serveWeb(req, res)));
     await new Promise((ok) => web.listen(cfg.webPort, '0.0.0.0', ok));
   }
 

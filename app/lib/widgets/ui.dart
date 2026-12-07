@@ -55,7 +55,7 @@ class SoftCard extends StatelessWidget {
           color: gradient == null ? (color ?? Colors.white) : null,
           gradient: gradient,
           borderRadius: BorderRadius.circular(radius),
-          border: border != null ? Border.all(color: border!, width: 1.2) : null,
+          border: Border.all(color: border ?? AppColors.line, width: 1),
           boxShadow: AppColors.softShadow(),
         ),
         child: Material(
@@ -122,7 +122,7 @@ class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStat
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context) ? widget.child : AnimatedBuilder(
         animation: _a,
         child: widget.child,
         builder: (_, child) => Opacity(

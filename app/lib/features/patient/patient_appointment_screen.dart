@@ -103,10 +103,12 @@ class _PatientAppointmentScreenState extends State<PatientAppointmentScreen> {
                     ),
                   ]),
                 ),
-              const SizedBox(height: 12),
-              Center(
-                child: Pill('${tr('Need help?', 'مدد چاہیے؟')} ${AppConfig.helpline}', icon: Icons.headset_mic_rounded, color: AppColors.muted),
-              ),
+              if (AppConfig.helpline.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Center(
+                  child: Pill('${tr('Need help?', 'مدد چاہیے؟')} ${AppConfig.helpline}', icon: Icons.headset_mic_rounded, color: AppColors.muted),
+                ),
+              ],
             ]),
           ),
         ),

@@ -16,124 +16,86 @@ class LandingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      body: SingleChildScrollView(
-        child: Column(children: [
-          // ── Hero ──
-          GradientHero(
-            bottomRadius: 40,
-            padding: const EdgeInsets.fromLTRB(24, 36, 24, 44),
-            child: Narrow(
-              maxWidth: 480,
-              child: Column(children: [
-                const Align(alignment: AlignmentDirectional.centerEnd, child: LangToggle(onDark: true)),
-                const SizedBox(height: 8),
-                FadeSlideIn(
-                  child: Container(
-                    width: 84,
-                    height: 84,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(28),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 30, offset: const Offset(0, 12))],
-                    ),
-                    child: const Icon(Icons.healing_rounded, size: 46, color: AppColors.primary),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 80),
-                  child: Text('ہم درد',
-                      textDirection: TextDirection.rtl,
-                      style: AppTheme.urdu(const TextStyle(fontSize: 40, color: Colors.white, height: 1.9, fontWeight: FontWeight.w700))),
-                ),
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 140),
-                  child: Text('Hum-Dard',
-                      style: text.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
-                ),
-                const SizedBox(height: 6),
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 200),
-                  child: BiText(T.tagline,
-                      center: true, style: text.titleMedium?.copyWith(color: Colors.white.withValues(alpha: 0.92))),
-                ),
-                const SizedBox(height: 18),
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 260),
-                  child: Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-                    _HeroPill(Icons.verified_rounded, bi(('Verified physios', 'تصدیق شدہ فزیو'))),
-                    _HeroPill(Icons.home_rounded, bi(('Treatment at home', 'گھر پر علاج'))),
-                    _HeroPill(Icons.payments_rounded, bi(('Pay after visit', 'سیشن کے بعد ادائیگی'))),
-                  ]),
-                ),
-              ]),
-            ),
-          ),
+    void start(bool doctor) {
+      session.wantsDoctor = doctor;
+      context.push('/login');
+    }
 
-          // ── Choose your role ──
-          Narrow(
-            maxWidth: 480,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 320),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 12),
-                    child: Text(bi(('How can we help you today?', 'آج ہم آپ کی کیا مدد کر سکتے ہیں؟')),
-                        style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink)),
-                  ),
-                ),
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 380),
-                  child: _RoleCard(
-                    icon: Icons.personal_injury_rounded,
-                    label: T.needPhysio,
-                    subtitle: bi(('Book a home visit in minutes', 'چند منٹ میں گھر پر وزٹ بُک کریں')),
-                    gradient: AppColors.brandGradient,
-                    onTap: () {
-                      session.wantsDoctor = false;
-                      context.push('/login');
-                    },
-                  ),
-                ),
-                const SizedBox(height: 14),
-                FadeSlideIn(
-                  delay: const Duration(milliseconds: 440),
-                  child: _RoleCard(
-                    icon: Icons.medical_services_rounded,
-                    label: T.iAmPhysio,
-                    subtitle: bi(('Get patients near you', 'اپنے قریب مریض حاصل کریں')),
-                    onTap: () {
-                      session.wantsDoctor = true;
-                      context.push('/login');
-                    },
-                  ),
-                ),
-                const SizedBox(height: 28),
-                const FadeSlideIn(delay: Duration(milliseconds: 480), child: _HowItWorks()),
-                const SizedBox(height: 20),
-                // On the website, offer the Android app (served by the same server).
-                if (kIsWeb)
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 500),
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.android_rounded, color: AppColors.success),
-                      label: Text(bi(('Download Android app', 'ایپ ڈاؤن لوڈ'))),
-                      onPressed: () => launchUrl(Uri.base.resolve('/download/humdard.apk'), webOnlyWindowName: '_self'),
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => context.push('/staff'),
-                  child: Text(bi(T.staffLogin), style: const TextStyle(color: AppColors.muted)),
-                ),
-              ]),
-            ),
-          ),
+    final intro = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const IconBadge(Icons.home_work_rounded, size: 64),
+      const SizedBox(height: 24),
+      BiText(('Expert care.\nYour own home.', 'ماہر کی دیکھ بھال، آپ کے اپنے گھر پر۔'),
+          style: text.headlineLarge?.copyWith(fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -1.2)),
+      const SizedBox(height: 18),
+      BiText(('Tell us what hurts. Connect with a verified physiotherapist nearby, at a budget that works for you.',
+          'اپنا درد بتائیں۔ اپنے بجٹ میں قریبی تصدیق شدہ فزیوتھراپسٹ سے رابطہ کریں۔'),
+          style: text.bodyLarge?.copyWith(color: AppColors.muted, height: 1.65)),
+      const SizedBox(height: 24),
+      Wrap(spacing: 8, runSpacing: 10, children: [
+        Pill(bi(('Verified physios', 'تصدیق شدہ فزیو')), icon: Icons.verified_user_rounded),
+        Pill(bi(('Pay after visit', 'وزٹ کے بعد ادائیگی')), icon: Icons.payments_rounded),
+      ]),
+    ]);
+    final actions = SoftCard(
+      padding: const EdgeInsets.all(24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        BiText(('Let’s get you moving', 'آئیے، صحت کی طرف قدم بڑھائیں'),
+            style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        BiText(('Choose how you’d like to continue.', 'آپ کس حیثیت سے آگے بڑھنا چاہتے ہیں؟'),
+            style: text.bodyMedium?.copyWith(color: AppColors.muted)),
+        const SizedBox(height: 24),
+        _RoleCard(icon: Icons.personal_injury_rounded, label: T.needPhysio,
+            subtitle: bi(('Request a home visit', 'گھر پر وزٹ کی درخواست کریں')),
+            gradient: AppColors.brandGradient, onTap: () => start(false)),
+        const SizedBox(height: 14),
+        _RoleCard(icon: Icons.medical_services_rounded, label: T.iAmPhysio,
+            subtitle: bi(('Join & find patients nearby', 'شامل ہوں اور قریبی مریض حاصل کریں')),
+            onTap: () => start(true)),
+        const SizedBox(height: 20),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Icon(Icons.check_circle_outline_rounded, size: 18, color: AppColors.primary),
+          const SizedBox(width: 8),
+          Flexible(child: BiText(('No booking fee for patients', 'مریضوں کے لیے کوئی بکنگ فیس نہیں'),
+              style: text.bodySmall?.copyWith(color: AppColors.muted))),
         ]),
+      ]),
+    );
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Narrow(maxWidth: 1080, child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                const IconBadge(Icons.healing_rounded, size: 40, filled: true),
+                const SizedBox(width: 10),
+                Expanded(child: Text('Hum-Dard', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+                const LangToggle(),
+              ]),
+              const SizedBox(height: 36),
+              LayoutBuilder(builder: (context, constraints) {
+                if (constraints.maxWidth >= 760) {
+                  return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                    Expanded(child: intro), const SizedBox(width: 56), Expanded(child: actions),
+                  ]);
+                }
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [intro, const SizedBox(height: 28), actions]);
+              }),
+              const SizedBox(height: 32),
+              const _HowItWorks(),
+              const SizedBox(height: 24),
+              if (kIsWeb) OutlinedButton.icon(
+                icon: const Icon(Icons.android_rounded),
+                label: Text(bi(('Download Android app', 'ایپ ڈاؤن لوڈ'))),
+                onPressed: () => launchUrl(Uri.base.resolve('/download/humdard.apk'), webOnlyWindowName: '_self'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(onPressed: () => context.push('/staff'), child: Text(bi(T.staffLogin))),
+            ]),
+          )),
+        ),
       ),
     );
   }
@@ -154,14 +116,14 @@ class _HowItWorksState extends State<_HowItWorks> {
     final steps = _doctor
         ? <(IconData, Bi, Bi)>[
             (Icons.how_to_reg_rounded, ('Register & get verified', 'رجسٹر کریں، تصدیق کروائیں'),
-                ('Upload CNIC and degree. Our team approves within 24 hours.',
-                    'شناختی کارڈ اور ڈگری اپ لوڈ کریں۔ ہماری ٹیم 24 گھنٹے میں منظوری دیتی ہے۔')),
+                ('Upload your CNIC and degree for our team to review.',
+                    'شناختی کارڈ اور ڈگری اپ لوڈ کریں تاکہ ہماری ٹیم جانچ سکے۔')),
             (Icons.account_balance_wallet_rounded, ('Top up your wallet', 'والٹ ری چارج کریں'),
                 ('Requests near you appear once your balance covers the lead fee.',
                     'جب بیلنس لیڈ فیس جتنا ہو تو آپ کے قریب کی درخواستیں نظر آتی ہیں۔')),
             (Icons.campaign_rounded, ('Accept a request & visit', 'درخواست قبول کریں، وزٹ کریں'),
-                ('The fee is charged only after the patient confirms the session. No-shows are refunded.',
-                    'فیس صرف تب کٹتی ہے جب مریض سیشن کی تصدیق کرے۔ مریض نہ ملے تو رقم واپس۔')),
+                ('A lead fee is held on acceptance and settled after confirmation, or after 24 hours without a report.',
+                    'قبول کرنے پر لیڈ فیس روکی جاتی ہے۔ تصدیق یا 24 گھنٹے تک شکایت نہ آنے پر فیس کٹتی ہے۔')),
           ]
         : <(IconData, Bi, Bi)>[
             (Icons.edit_note_rounded, ('Tell us your pain', 'اپنا درد بتائیں'),
@@ -228,26 +190,6 @@ class _HowItWorksState extends State<_HowItWorks> {
   }
 }
 
-class _HeroPill extends StatelessWidget {
-  const _HeroPill(this.icon, this.text);
-  final IconData icon;
-  final String text;
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 15, color: Colors.white),
-          const SizedBox(width: 6),
-          Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12.5)),
-        ]),
-      );
-}
-
 class _RoleCard extends StatelessWidget {
   const _RoleCard({required this.icon, required this.label, required this.subtitle, required this.onTap, this.gradient});
   final IconData icon;
@@ -274,11 +216,11 @@ class _RoleCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(16),
             child: Row(children: [
               Container(
-                width: 56,
-                height: 56,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: filled ? Colors.white.withValues(alpha: 0.18) : AppColors.mint,
                   borderRadius: BorderRadius.circular(18),

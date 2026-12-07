@@ -9,7 +9,7 @@ class AppColors {
   static const accent = Color(0xFFFF7A59); // warm coral — highlights & money
   static const accentSoft = Color(0xFFFFEDE6);
   static const mint = Color(0xFFE6F6F4);
-  static const bg = Color(0xFFF4F7F7);
+  static const bg = Color(0xFFF5F7F4);
   static const ink = Color(0xFF0F2A2A);
   static const muted = Color(0xFF5F7676);
   static const line = Color(0xFFE2EAEA);
@@ -22,7 +22,7 @@ class AppColors {
   static const brandGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF0B7A75), Color(0xFF0E9F8F), Color(0xFF14B8A6)],
+    colors: [Color(0xFF075955), Color(0xFF0B7A75), Color(0xFF087F78)],
   );
   static const warmGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -173,7 +173,7 @@ class AppTheme {
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.accent,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.ink,
         elevation: 4,
         extendedTextStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),

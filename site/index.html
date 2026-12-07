@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <script>
+    // Old app links (humdard.../#/patient) now live under /app/.
+    if (location.hash.startsWith('#/')) location.replace('/app/' + location.hash);
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hum-Dard · ہم درد — Verified home physiotherapy in Pakistan</title>
+  <meta name="description" content="Book a verified physiotherapist at home in Lahore, Karachi, Islamabad and Rawalpindi. Back pain, knee and joint pain, rehab after surgery or stroke, sports injuries and elderly care. You set the budget and pay after the session.">
+  <meta property="og:title" content="Hum-Dard — Physiotherapy at your doorstep">
+  <meta property="og:description" content="Verified physiotherapists at your home. You set the budget, pay after the session.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://images.pexels.com/photos/5793918/pexels-photo-5793918.jpeg?auto=compress&cs=tinysrgb&w=1200">
+  <meta name="theme-color" content="#0B7A75">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.pexels.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-android" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17.6 9.48l1.84-3.18a.63.63 0 0 0-.26-.85.64.64 0 0 0-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67a.64.64 0 0 0-.87-.2.63.63 0 0 0-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-usercheck" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+    <symbol id="i-refund" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
+    <symbol id="i-lang" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+  </defs>
+</svg>
+
+<!-- Android app announcement -->
+<div class="topbar">
+  <div class="container topbar__in">
+    <span><svg class="ic"><use href="#i-android"/></svg>
+      <span data-ur="ہم درد کی اینڈرائیڈ ایپ دستیاب ہے — فون پر بُک کریں، ٹریک کریں">The Hum-Dard Android app is here — book and track visits from your phone</span></span>
+    <a class="topbar__link" href="/download/humdard.apk" download><span data-ur="APK ڈاؤن لوڈ کریں">Download APK</span>
+      <svg class="ic"><use href="#i-download"/></svg></a>
+  </div>
+</div>
+
+<header class="header" id="top">
+  <div class="container header__in">
+    <a class="brand" href="#top" aria-label="Hum-Dard home">
+      <img src="/assets/logo.svg" alt="" width="40" height="40">
+      <span class="brand__txt"><b>Hum-Dard</b><i class="nastaliq">ہم درد</i></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#services" data-ur="خدمات">Services</a>
+      <a href="#how" data-ur="طریقہ کار">How it works</a>
+      <a href="#why" data-ur="ہم درد کیوں">Why Hum-Dard</a>
+      <a href="#pricing" data-ur="فیس">Pricing</a>
+      <a href="#physios" data-ur="فزیو کے لیے">For physios</a>
+      <a href="#faq" data-ur="سوالات">FAQ</a>
+      <div class="nav__mobile-cta">
+        <a class="btn btn--primary" href="/app/#/start/patient" data-ur="وزٹ بُک کریں">Book a visit</a>
+        <a class="btn btn--ghost" href="/download/humdard.apk" download><svg class="ic"><use href="#i-android"/></svg> <span data-ur="اینڈرائیڈ ایپ">Android app</span></a>
+      </div>
+    </nav>
+    <div class="header__actions">
+      <div class="lang" role="group" aria-label="Language">
+        <svg class="ic"><use href="#i-lang"/></svg>
+        <button data-lang="en" class="on">English</button>
+        <button data-lang="ur" class="nastaliq">اردو</button>
+      </div>
+      <a class="btn btn--ghost btn--sm hide-sm" href="/download/humdard.apk" download><svg class="ic"><use href="#i-android"/></svg> <span data-ur="ایپ ڈاؤن لوڈ">Get the app</span></a>
+      <a class="btn btn--primary btn--sm hide-sm" href="/app/#/start/patient" data-ur="وزٹ بُک کریں">Book a visit</a>
+      <button class="burger" id="burger" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<a class="skip-link" href="#main" data-ur="اصل مواد پر جائیں">Skip to content</a>
+<main id="main" tabindex="-1">
+<!-- ───────────── Hero ───────────── -->
+<section class="hero">
+  <div class="hero__bg" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="container hero__in">
+    <div class="hero__copy reveal">
+      <span class="eyebrow"><svg class="ic"><use href="#i-pin"/></svg>
+        <span data-ur="لاہور · کراچی · اسلام آباد · راولپنڈی میں گھر پر فزیوتھراپی">Home physiotherapy in Lahore · Karachi · Islamabad · Rawalpindi</span></span>
+      <h1 data-ur="ماہر فزیوتھراپی، <em>آپ کی دہلیز پر۔</em>">Expert physiotherapy, <em>at your doorstep.</em></h1>
+      <p class="lead" data-ur="کمر درد، گھٹنوں کا درد، آپریشن یا فالج کے بعد بحالی — ہمیں بتائیں کہاں درد ہے، اور ایک تصدیق شدہ فزیوتھراپسٹ آپ کے گھر آئے گا۔ بجٹ آپ طے کریں، ادائیگی صرف سیشن کے بعد۔">
+        Back pain, knee pain, recovery after surgery or a stroke — tell us what hurts and a verified physiotherapist
+        comes to your home. You set the budget, and pay only after your session.</p>
+      <div class="hero__cta">
+        <a class="btn btn--primary btn--lg" href="/app/#/start/patient"><span data-ur="گھر پر وزٹ بُک کریں">Book a home visit</span> <svg class="ic flip"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn--dark btn--lg" href="/download/humdard.apk" download><svg class="ic"><use href="#i-android"/></svg>
+          <span><span data-ur="اینڈرائیڈ ایپ">Android app</span><small class="apk-size" data-ur="مفت APK ڈاؤن لوڈ">Free APK download</small></span></a>
+      </div>
+      <ul class="ticks">
+        <li><svg class="ic"><use href="#i-check"/></svg><span data-ur="شناختی کارڈ اور ڈگری سے تصدیق شدہ فزیو">CNIC &amp; degree-verified physios</span></li>
+        <li><svg class="ic"><use href="#i-check"/></svg><span data-ur="ہر وزٹ کی فون پر تصدیق">Every visit confirmed by phone</span></li>
+        <li><svg class="ic"><use href="#i-check"/></svg><span data-ur="مریضوں کے لیے کوئی بکنگ فیس نہیں">No booking fee for patients</span></li>
+      </ul>
+    </div>
+    <div class="hero__art reveal">
+      <div class="hero__photo">
+        <img src="https://images.pexels.com/photos/5793918/pexels-photo-5793918.jpeg?auto=compress&cs=tinysrgb&w=1100"
+             srcset="https://images.pexels.com/photos/5793918/pexels-photo-5793918.jpeg?auto=compress&cs=tinysrgb&w=700 700w, https://images.pexels.com/photos/5793918/pexels-photo-5793918.jpeg?auto=compress&cs=tinysrgb&w=1100 1100w"
+             sizes="(max-width: 900px) 92vw, 560px" alt="A physiotherapist treating a patient's shoulder at home" fetchpriority="high">
+      </div>
+      <div class="float float--a">
+        <span class="float__ic"><svg class="ic"><use href="#i-shield"/></svg></span>
+        <span><b data-ur="تصدیق شدہ فزیوتھراپسٹ">Verified physiotherapist</b><small data-ur="شناختی کارڈ · ڈگری · لائسنس چیک">CNIC · Degree · License checked</small></span>
+      </div>
+      <div class="float float--b">
+        <span class="float__ic float__ic--ok"><svg class="ic"><use href="#i-calendar"/></svg></span>
+        <span><b data-ur="وزٹ کی تصدیق ہو گئی">Visit confirmed</b><small data-ur="ہماری ٹیم نے فون پر تصدیق کی">Our team confirmed by phone</small></span>
+      </div>
+      <div class="float float--c">
+        <img src="https://images.pexels.com/photos/7551627/pexels-photo-7551627.jpeg?auto=compress&cs=tinysrgb&w=300" alt="" loading="lazy">
+        <span data-ur="ہر عمر کے لیے دیکھ بھال">Care for every age</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Facts strip ───────────── -->
+<section class="facts">
+  <div class="container facts__in">
+    <div class="fact reveal"><b>4</b><span data-ur="شہر: لاہور، کراچی، اسلام آباد، راولپنڈی">cities: Lahore, Karachi, Islamabad, Rawalpindi</span></div>
+    <div class="fact reveal"><b>Rs. 0</b><span data-ur="مریضوں کے لیے بکنگ فیس">booking fee for patients</span></div>
+    <div class="fact reveal"><b>6+</b><span data-ur="مسائل کا گھر پر علاج">conditions treated at home</span></div>
+    <div class="fact reveal"><b data-ur="100٪">100%</b><span data-ur="فزیو کی دستاویزات کی جانچ">of physios document-checked</span></div>
+  </div>
+</section>
+
+<!-- ───────────── Services ───────────── -->
+<section class="section" id="services">
+  <div class="container">
+    <div class="section__head reveal">
+      <span class="kicker" data-ur="ہم کیا علاج کرتے ہیں">What we treat</span>
+      <h2 data-ur="درد جو آپ کی زندگی روک دے — ہم گھر پر اس کا علاج لاتے ہیں">Pain that slows your life down — treated at home</h2>
+      <p data-ur="اپنا مسئلہ منتخب کریں اور اس کا علاج کرنے والا تصدیق شدہ فزیو بُک کریں۔">Choose your problem and book a verified physiotherapist who treats it.</p>
+    </div>
+    <div class="cards">
+      <a class="card reveal" href="/app/#/start/patient">
+        <div class="card__img"><img loading="lazy" alt="Physiotherapist examining a patient's back" src="https://images.pexels.com/photos/20860586/pexels-photo-20860586.jpeg?auto=compress&cs=tinysrgb&w=700"></div>
+        <div class="card__body"><span class="tag" style="--c:#0EA5E9" data-ur="کمر">Spine</span>
+          <h3 data-ur="کمر اور گردن کا درد">Back &amp; neck pain</h3>
+          <p data-ur="سلپ ڈسک، عرق النساء، گردن کی اکڑن، لمبے کام کے اوقات سے کمر درد۔">Slip disc, sciatica, stiff neck and posture pain from long working hours.</p>
+          <span class="more" data-ur="بُک کریں ←">Book now →</span></div>
+      </a>
+      <a class="card reveal" href="/app/#/start/patient">
+        <div class="card__img"><img loading="lazy" alt="A patient on a sofa holding a painful knee" src="https://images.pexels.com/photos/11349880/pexels-photo-11349880.jpeg?auto=compress&cs=tinysrgb&w=700"></div>
+        <div class="card__body"><span class="tag" style="--c:#0B7A75" data-ur="جوڑ">Joints</span>
+          <h3 data-ur="گھٹنوں اور جوڑوں کا درد">Knee &amp; joint pain</h3>
+          <p data-ur="گٹھیا، سیڑھیاں چڑھتے گھٹنوں میں درد، فروزن شولڈر اور جوڑوں کی اکڑن۔">Arthritis, knee pain on stairs, frozen shoulder and stiff joints.</p>
+          <span class="more" data-ur="بُک کریں ←">Book now →</span></div>
+      </a>
+      <a class="card reveal" href="/app/#/start/patient">
+        <div class="card__img"><img loading="lazy" alt="A patient walking with crutches during recovery" src="https://images.pexels.com/photos/24193871/pexels-photo-24193871.jpeg?auto=compress&cs=tinysrgb&w=700"></div>
+        <div class="card__body"><span class="tag" style="--c:#7C3AED" data-ur="بحالی">Rehab</span>
+          <h3 data-ur="آپریشن اور فریکچر کے بعد">After surgery &amp; fracture</h3>
+          <p data-ur="گھٹنے یا کولہے کی تبدیلی، ACL اور فریکچر کے بعد — دوبارہ محفوظ طریقے سے چلیں پھریں۔">Knee or hip replacement, ACL repair, fractures — get moving again, safely.</p>
+          <span class="more" data-ur="بُک کریں ←">Book now →</span></div>
+      </a>
+      <a class="card reveal" href="/app/#/start/patient">
+        <div class="card__img"><img loading="lazy" alt="Hand therapy for a patient recovering from stroke" src="https://images.pexels.com/photos/30483047/pexels-photo-30483047.jpeg?auto=compress&cs=tinysrgb&w=700"></div>
+        <div class="card__body"><span class="tag" style="--c:#DB2777" data-ur="اعصاب">Neuro</span>
+          <h3 data-ur="فالج">Stroke &amp; paralysis</h3>
+          <p data-ur="گھر پر باقاعدہ بحالی سے طاقت، توازن اور روزمرہ کی حرکت واپس لائیں۔">Regain strength, balance and everyday movement with steady home rehab.</p>
+          <span class="more" data-ur="بُک کریں ←">Book now →</span></div>
+      </a>
+      <a class="card reveal" href="/app/#/start/patient">
+        <div class="card__img"><img loading="lazy" alt="Kinesiology tape applied to an injured knee" src="https://images.pexels.com/photos/7339492/pexels-photo-7339492.jpeg?auto=compress&cs=tinysrgb&w=700"></div>
+        <div class="card__body"><span class="tag" style="--c:#FF7A59" data-ur="کھیل">Sports</span>
+          <h3 data-ur="کھیل کی چوٹیں">Sports injuries</h3>
+          <p data-ur="موچ، لیگامنٹ کی چوٹ، پٹھوں کا کھنچاؤ اور ٹیپنگ۔">Sprains, ligament injuries, muscle strains and kinesiology taping.</p>
+          <span class="more" data-ur="بُک کریں ←">Book now →</span></div>
+      </a>
+      <a class="card reveal" href="/app/#/start/patient">
+        <div class="card__img"><img loading="lazy" alt="An elderly man doing stretching exercises with a physiotherapist at home" src="https://images.pexels.com/photos/7551627/pexels-photo-7551627.jpeg?auto=compress&cs=tinysrgb&w=700"></div>
+        <div class="card__body"><span class="tag" style="--c:#D97706" data-ur="بزرگ">Elderly</span>
+          <h3 data-ur="بزرگوں کی نقل و حرکت">Elderly mobility</h3>
+          <p data-ur="توازن، چلنے پھرنے اور گرنے سے بچاؤ کے لیے نرم ورزشیں۔">Gentle exercises for balance, walking and preventing falls.</p>
+          <span class="more" data-ur="بُک کریں ←">Book now →</span></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── How it works ───────────── -->
+<section class="section section--tint" id="how">
+  <div class="container how">
+    <div class="how__copy">
+      <div class="section__head section__head--left reveal">
+        <span class="kicker" data-ur="طریقہ کار">How it works</span>
+        <h2 data-ur="چار آسان مرحلے — درد سے آرام تک">Four simple steps — from pain to relief</h2>
+      </div>
+      <ol class="steps">
+        <li class="reveal"><span class="steps__n">1</span><div>
+          <h3><svg class="ic"><use href="#i-edit"/></svg> <span data-ur="بتائیں کہاں درد ہے">Tell us what hurts</span></h3>
+          <p data-ur="اپنا مسئلہ، علاقہ، پسندیدہ وقت اور جو فیس آپ دے سکتے ہیں منتخب کریں۔ صرف ایک منٹ۔">Pick your problem, your area, a preferred time and the fee you can pay. It takes a minute.</p></div></li>
+        <li class="reveal"><span class="steps__n">2</span><div>
+          <h3><svg class="ic"><use href="#i-usercheck"/></svg> <span data-ur="تصدیق شدہ فزیو قبول کرتا ہے">A verified physio accepts</span></h3>
+          <p data-ur="آپ کے قریب کے فزیو آپ کی درخواست دیکھتے ہیں — آپ کے فون یا پتے کے بغیر۔ جو پہلے قبول کرے وہ آپ کو کال کرتا ہے۔">Physios near you see your request — without your phone or address. The first to accept calls you.</p></div></li>
+        <li class="reveal"><span class="steps__n">3</span><div>
+          <h3><svg class="ic"><use href="#i-phone"/></svg> <span data-ur="ہم فون پر تصدیق کرتے ہیں">We confirm by phone</span></h3>
+          <p data-ur="وزٹ سے پہلے ہماری ٹیم آپ کو کال کر کے وقت اور فیس کی تصدیق کرتی ہے۔">Before the visit, our team calls you to confirm the time and the fee.</p></div></li>
+        <li class="reveal"><span class="steps__n">4</span><div>
+          <h3><svg class="ic"><use href="#i-home"/></svg> <span data-ur="گھر پر علاج">Treatment at home</span></h3>
+          <p data-ur="فزیو آپ کے گھر علاج کرتا ہے۔ ادائیگی سیشن کے بعد براہِ راست فزیو کو۔ ایپ آپ سے پوچھتی ہے کہ سب ٹھیک رہا یا نہیں۔">The physio treats you at home and you pay them after the session. The app checks that everything went well.</p></div></li>
+      </ol>
+      <a class="btn btn--primary btn--lg reveal" href="/app/#/start/patient"><span data-ur="ابھی بُک کریں — 1 منٹ">Book now — takes 1 minute</span> <svg class="ic flip"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div class="how__art reveal">
+      <div class="phone"><img class="shot" data-en-src="/assets/img/app-patient-en.jpg" data-ur-src="/assets/img/app-patient-ur.jpg" src="/assets/img/app-patient-en.jpg" alt="The Hum-Dard app: patient home screen with a confirmed visit" loading="lazy"></div>
+      <div class="bubble bubble--1"><svg class="ic"><use href="#i-heart"/></svg><span data-ur="آپ کی صحت، ہماری ترجیح">Your recovery, our priority</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Why Hum-Dard ───────────── -->
+<section class="section" id="why">
+  <div class="container why">
+    <div class="why__art reveal">
+      <img class="why__main" loading="lazy" alt="A physiotherapist guiding a patient through leg rehabilitation" src="https://images.pexels.com/photos/14797757/pexels-photo-14797757.jpeg?auto=compress&cs=tinysrgb&w=900">
+      <img class="why__small" loading="lazy" alt="A physiotherapist treating a patient's neck" src="https://images.pexels.com/photos/20860599/pexels-photo-20860599.jpeg?auto=compress&cs=tinysrgb&w=500">
+      <div class="why__badge"><svg class="ic"><use href="#i-shield"/></svg><b data-ur="ہر فزیو کی جانچ">Every physio checked</b></div>
+    </div>
+    <div>
+      <div class="section__head section__head--left reveal">
+        <span class="kicker" data-ur="ہم درد کیوں">Why Hum-Dard</span>
+        <h2 data-ur="اعتماد، حفاظت اور شفافیت — ہر قدم پر">Trust, safety and transparency at every step</h2>
+      </div>
+      <div class="features">
+        <div class="feature reveal"><span class="feature__ic" style="--c:#0B7A75"><svg class="ic"><use href="#i-shield"/></svg></span>
+          <div><h3 data-ur="تصدیق شدہ ماہرین">Verified professionals</h3><p data-ur="کسی بھی درخواست تک رسائی سے پہلے ہماری ٹیم ہر فزیو کا شناختی کارڈ، ڈگری اور لائسنس چیک کرتی ہے۔">Our team checks every physiotherapist's CNIC, degree and license before they can see a single request.</p></div></div>
+        <div class="feature reveal"><span class="feature__ic" style="--c:#2563EB"><svg class="ic"><use href="#i-lock"/></svg></span>
+          <div><h3 data-ur="آپ کی پرائیویسی">Your privacy first</h3><p data-ur="آپ کا فون نمبر اور پتہ صرف اسی فزیو کو دکھایا جاتا ہے جو آپ کی درخواست قبول کرے۔">Your phone number and address are shared only with the physio who accepts your request.</p></div></div>
+        <div class="feature reveal"><span class="feature__ic" style="--c:#7C3AED"><svg class="ic"><use href="#i-phone"/></svg></span>
+          <div><h3 data-ur="ہر وزٹ کی تصدیق">Every visit confirmed</h3><p data-ur="ہماری ٹیم وزٹ سے پہلے کال کرتی ہے، اور فزیو کے پہنچنے پر ایپ آپ سے پوچھتی ہے۔">Our team calls before the visit, and the app asks you when the physio has arrived.</p></div></div>
+        <div class="feature reveal"><span class="feature__ic" style="--c:#FF7A59"><svg class="ic"><use href="#i-cash"/></svg></span>
+          <div><h3 data-ur="آپ کا بجٹ، سیشن کے بعد ادائیگی">Your budget, pay after</h3><p data-ur="فی سیشن فیس آپ خود طے کریں۔ کوئی بکنگ فیس یا چھپے چارجز نہیں۔ سیشن کے بعد فزیو کو ادائیگی کریں۔">You choose what you can pay per session. No booking fee, no hidden charges — pay the physio after the session.</p></div></div>
+        <div class="feature reveal"><span class="feature__ic" style="--c:#16A34A"><svg class="ic"><use href="#i-help"/></svg></span>
+          <div><h3 data-ur="ضرورت پر مدد">Help when you need it</h3><p data-ur="فزیو نہیں آیا یا کچھ غلط ہوا؟ ایپ میں رپورٹ کریں، ہماری ٹیم آپ کو کال کرے گی۔">Physio didn't come, or something went wrong? Report it in the app and our team calls you.</p></div></div>
+        <div class="feature reveal"><span class="feature__ic" style="--c:#DB2777"><svg class="ic"><use href="#i-lang"/></svg></span>
+          <div><h3 data-ur="انگریزی اور اردو">English &amp; Urdu</h3><p data-ur="ویب سائٹ اور ایپ دونوں زبانوں میں — جب چاہیں بدلیں۔">The website and the app work in both languages — switch any time.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Pricing ───────────── -->
+<section class="section section--tint" id="pricing">
+  <div class="container">
+    <div class="section__head reveal">
+      <span class="kicker" data-ur="فیس">Pricing</span>
+      <h2 data-ur="سادہ اور واضح فیس — کوئی سرپرائز نہیں">Simple, transparent fees — no surprises</h2>
+    </div>
+    <div class="prices">
+      <div class="price reveal">
+        <span class="price__who"><svg class="ic"><use href="#i-heart"/></svg> <span data-ur="مریضوں کے لیے">For patients</span></span>
+        <div class="price__big">Rs. 0 <small data-ur="پلیٹ فارم فیس">platform fee</small></div>
+        <ul class="list">
+          <li><svg class="ic"><use href="#i-check"/></svg><span data-ur="فی سیشن بجٹ آپ خود طے کریں — آپ کے شہر میں عام طور پر 1,500 – 3,500 روپے">Set your own budget per session — typically Rs. 1,500 – 3,500 in your city</span></li>
+          <li><svg class="ic"><use href="#i-check"/></svg><span data-ur="ادائیگی سیشن کے بعد براہِ راست فزیو کو">Pay the physio directly, after the session</span></li>
+          <li><svg class="ic"><use href="#i-check"/></svg><span data-ur="کوئی بکنگ فیس یا سبسکرپشن نہیں">No booking fee, no subscription</span></li>
+        </ul>
+        <a class="btn btn--primary" href="/app/#/start/patient" data-ur="وزٹ بُک کریں">Book a visit</a>
+      </div>
+      <div class="price price--dark reveal">
+        <span class="price__who"><svg class="ic"><use href="#i-usercheck"/></svg> <span data-ur="فزیوتھراپسٹس کے لیے">For physiotherapists</span></span>
+        <div class="price__big" data-ur="صرف نئے مریض پر <small>ایک بار کی لیڈ فیس</small>">Pay per new patient <small>one-time lead fee</small></div>
+        <table class="slabs">
+          <thead><tr><th data-ur="سیشن کی فیس">Session fee</th><th data-ur="لیڈ فیس">Lead fee</th></tr></thead>
+          <tbody>
+            <tr><td data-ur="1,500 روپے تک">Up to Rs. 1,500</td><td>Rs. 350</td></tr>
+            <tr><td>Rs. 1,501 – 2,500</td><td>Rs. 600</td></tr>
+            <tr><td data-ur="2,501 روپے یا زیادہ">Rs. 2,501 and above</td><td>Rs. 1,000</td></tr>
+            <tr class="slabs__free"><td data-ur="اسی مریض کے دوبارہ سیشن">Repeat sessions, same patient</td><td>Rs. 0</td></tr>
+          </tbody>
+        </table>
+        <p class="price__note" data-ur="درخواست قبول کرنے پر لیڈ فیس روکی جاتی ہے۔ سیشن کی تصدیق یا مکمل ہونے کے بعد 24 گھنٹے تک شکایت نہ آنے پر فیس کٹتی ہے۔ شکایت کی صورت میں ہماری ٹیم جانچ کرتی ہے۔">The lead fee is held when a request is accepted. It is settled after patient confirmation, or after 24 hours without a report following completion. Disputed visits are reviewed by our team.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── For physiotherapists ───────────── -->
+<section class="section" id="physios">
+  <div class="container physio">
+    <div>
+      <div class="section__head section__head--left reveal">
+        <span class="kicker" data-ur="فزیوتھراپسٹس کے لیے">For physiotherapists</span>
+        <h2 data-ur="اپنی ہوم وزٹ پریکٹس بڑھائیں">Grow your home-visit practice</h2>
+        <p data-ur="اپنے منتخب علاقوں میں قریبی مریض حاصل کریں۔ کوئی ماہانہ فیس نہیں — صرف نئے مریض پر۔">Get patients near you, in the areas you choose. No monthly fee — you pay only for new patients.</p>
+      </div>
+      <ul class="list list--big">
+        <li class="reveal"><svg class="ic"><use href="#i-pin"/></svg><span data-ur="اپنے علاقے اور سفر کا دائرہ خود منتخب کریں">Choose your areas and travel radius</span></li>
+        <li class="reveal"><svg class="ic"><use href="#i-wallet"/></svg><span data-ur="پری پیڈ والٹ — ایزی پیسہ یا جاز کیش سے ری چارج">Prepaid wallet — top up with Easypaisa or JazzCash</span></li>
+        <li class="reveal"><svg class="ic"><use href="#i-refund"/></svg><span data-ur="واضح لیڈ فیس؛ شکایت کی صورت میں ہماری ٹیم جانچ کرتی ہے">Clear lead fees; disputed visits reviewed by our team</span></li>
+        <li class="reveal"><svg class="ic"><use href="#i-trend"/></svg><span data-ur="اپنے مریضوں کے ساتھ دوبارہ سیشن — پوری کمائی آپ کی">Repeat sessions with your patients — 100% your earnings</span></li>
+      </ul>
+      <div class="row reveal">
+        <a class="btn btn--primary btn--lg" href="/app/#/start/doctor"><span data-ur="بطور فزیوتھراپسٹ شامل ہوں">Join as a physiotherapist</span> <svg class="ic flip"><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+    <div class="physio__art reveal">
+      <img loading="lazy" alt="A physiotherapist explaining the spine to a patient" src="https://images.pexels.com/photos/14797760/pexels-photo-14797760.jpeg?auto=compress&cs=tinysrgb&w=900">
+      <div class="phone phone--sm"><img class="shot" data-en-src="/assets/img/app-doctor-en.jpg" data-ur-src="/assets/img/app-doctor-ur.jpg" src="/assets/img/app-doctor-en.jpg" alt="The Hum-Dard app: a new patient request on the physiotherapist's lead feed" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── App download ───────────── -->
+<section class="appband" id="app">
+  <div class="container appband__in">
+    <div class="reveal">
+      <span class="kicker kicker--light" data-ur="موبائل ایپ">Mobile app</span>
+      <h2 data-ur="ہم درد — آپ کی جیب میں">Hum-Dard in your pocket</h2>
+      <ul class="list list--light">
+        <li><svg class="ic"><use href="#i-check"/></svg><span data-ur="ایک منٹ میں وزٹ بُک کریں">Book a home visit in a minute</span></li>
+        <li><svg class="ic"><use href="#i-check"/></svg><span data-ur="وزٹ کی ہر اپ ڈیٹ لائیو دیکھیں">Follow every update on your visit, live</span></li>
+        <li><svg class="ic"><use href="#i-check"/></svg><span data-ur="فزیو کے لیے: قریبی درخواستیں فوراً">For physios: nearby requests, instantly</span></li>
+        <li><svg class="ic"><use href="#i-check"/></svg><span data-ur="انگریزی اور اردو">English and Urdu</span></li>
+      </ul>
+      <div class="row">
+        <a class="store" href="/download/humdard.apk" download>
+          <svg class="ic"><use href="#i-android"/></svg>
+          <span><small data-ur="اینڈرائیڈ کے لیے ڈاؤن لوڈ کریں">Download for Android</small><b>Hum-Dard APK</b><small class="apk-size2"></small></span>
+        </a>
+        <a class="btn btn--glass" href="/app/" data-ur="آئی فون؟ ویب ایپ کھولیں">iPhone? Open the web app</a>
+      </div>
+      <details class="install">
+        <summary><span data-ur="APK کیسے انسٹال کریں؟">How do I install the APK?</span> <svg class="ic"><use href="#i-chev"/></svg></summary>
+        <ol>
+          <li data-ur="اوپر والے بٹن سے فائل ڈاؤن لوڈ کریں۔">Download the file with the button above.</li>
+          <li data-ur="فائل کھولیں۔ پوچھا جائے تو اس براؤزر کو &quot;نامعلوم ایپس انسٹال کریں&quot; کی اجازت دیں۔">Open it. If asked, allow your browser to “Install unknown apps”.</li>
+          <li data-ur="انسٹال دبائیں، ایپ کھولیں اور اپنے موبائل نمبر سے لاگ ان کریں۔">Tap Install, open the app and log in with your mobile number.</li>
+        </ol>
+      </details>
+    </div>
+    <div class="appband__phones reveal">
+      <div class="phone phone--tilt-l"><img class="shot" data-en-src="/assets/img/app-landing-en.jpg" data-ur-src="/assets/img/app-landing-ur.jpg" src="/assets/img/app-landing-en.jpg" alt="Hum-Dard app welcome screen" loading="lazy"></div>
+      <div class="phone phone--tilt-r"><img class="shot" data-en-src="/assets/img/app-tracker-en.jpg" data-ur-src="/assets/img/app-tracker-ur.jpg" src="/assets/img/app-tracker-en.jpg" alt="Hum-Dard app visit tracker" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── FAQ ───────────── -->
+<section class="section" id="faq">
+  <div class="container faq">
+    <div class="section__head reveal">
+      <span class="kicker" data-ur="سوالات">FAQ</span>
+      <h2 data-ur="اکثر پوچھے جانے والے سوالات">Frequently asked questions</h2>
+    </div>
+    <div class="faq__list">
+      <details class="reveal"><summary><span data-ur="فزیوتھراپسٹ کون ہیں؟">Who are the physiotherapists?</span><svg class="ic"><use href="#i-chev"/></svg></summary>
+        <p data-ur="مستند فزیوتھراپسٹ۔ منظوری سے پہلے ہماری ٹیم ہر ایک کا شناختی کارڈ، ڈگری اور لائسنس چیک کرتی ہے۔">Qualified physiotherapists. Before approval, our team checks each one's CNIC, degree and license.</p></details>
+      <details class="reveal"><summary><span data-ur="ایک سیشن کتنے کا ہے؟">How much does a session cost?</span><svg class="ic"><use href="#i-chev"/></svg></summary>
+        <p data-ur="درخواست دیتے وقت بجٹ آپ خود طے کرتے ہیں — عام طور پر 1,500 – 3,500 روپے فی سیشن۔ ہم درد مریضوں سے کچھ نہیں لیتا۔">You set your budget when you post — usually Rs. 1,500 – 3,500 per session. Hum-Dard charges patients nothing.</p></details>
+      <details class="reveal"><summary><span data-ur="ادائیگی کیسے کروں؟">How do I pay?</span><svg class="ic"><use href="#i-chev"/></svg></summary>
+        <p data-ur="سیشن کے بعد براہِ راست فزیو کو، جیسے آپ ان سے طے کریں۔">Directly to the physio after your session, the way you agree with them.</p></details>
+      <details class="reveal"><summary><span data-ur="اگر فزیو نہ آئے تو؟">What if the physio doesn't come?</span><svg class="ic"><use href="#i-chev"/></svg></summary>
+        <p data-ur="جب ایپ پوچھے کہ فزیو پہنچ گیا، تو &quot;ابھی نہیں&quot; دبائیں یا مسئلہ رپورٹ کریں — ہماری ٹیم آپ کو کال کرے گی۔">When the app asks whether the physio has arrived, tap “Not yet” or report an issue — our team will call you.</p></details>
+      <details class="reveal"><summary><span data-ur="کیا میرا نمبر سب کو نظر آتا ہے؟">Is my phone number shared?</span><svg class="ic"><use href="#i-chev"/></svg></summary>
+        <p data-ur="نہیں۔ صرف اسی فزیو کو جو آپ کی درخواست قبول کرے، اور ہماری ٹیم کو، تاکہ وزٹ کی تصدیق ہو سکے۔">No. Only the physio who accepts your request sees it — and our team, to confirm the visit.</p></details>
+      <details class="reveal"><summary><span data-ur="آپ کن شہروں میں ہیں؟">Which cities do you cover?</span><svg class="ic"><use href="#i-chev"/></svg></summary>
+        <p data-ur="لاہور، کراچی، اسلام آباد اور راولپنڈی۔">Lahore, Karachi, Islamabad and Rawalpindi.</p></details>
+      <details class="reveal"><summary><span data-ur="میں فزیوتھراپسٹ ہوں — کیسے شامل ہوں؟">I'm a physiotherapist — how do I join?</span><svg class="ic"><use href="#i-chev"/></svg></summary>
+        <p data-ur="ایپ میں اپنے شناختی کارڈ اور ڈگری کے ساتھ رجسٹر کریں۔ ہماری ٹیم کی دستاویزات کی منظوری کے بعد والٹ ری چارج کریں اور قریبی درخواستیں وصول کرنا شروع کریں۔">Register in the app with your CNIC and degree. After our team approves your documents, top up your wallet and start receiving requests near you.</p></details>
+      <details class="reveal"><summary><span data-ur="کیا ایپ اردو میں ہے؟">Is the app available in Urdu?</span><svg class="ic"><use href="#i-chev"/></svg></summary>
+        <p data-ur="جی ہاں — ویب سائٹ اور ایپ دونوں میں انگریزی اور اردو کے درمیان کسی بھی وقت بدلیں۔">Yes — switch between English and Urdu any time, on the website and in the app.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Final CTA ───────────── -->
+<section class="cta">
+  <div class="container cta__in reveal">
+    <div>
+      <h2 data-ur="درد میں ہیں؟ تصدیق شدہ فزیو آپ کے پاس آئے گا۔">In pain? Let a verified physio come to you.</h2>
+      <p data-ur="ایک منٹ میں درخواست دیں — قریبی فزیو آپ کو کال کرے گا۔">Post your request in a minute — a physio near you will call.</p>
+    </div>
+    <div class="row">
+      <a class="btn btn--white btn--lg" href="/app/#/start/patient"><span data-ur="گھر پر وزٹ بُک کریں">Book a home visit</span> <svg class="ic flip"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn--glass btn--lg" href="/download/humdard.apk" download><svg class="ic"><use href="#i-android"/></svg> <span data-ur="ایپ ڈاؤن لوڈ کریں">Download the app</span></a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="container footer__grid">
+    <div>
+      <a class="brand brand--light" href="#top"><img src="/assets/logo.svg" alt="" width="40" height="40"><span class="brand__txt"><b>Hum-Dard</b><i class="nastaliq">ہم درد</i></span></a>
+      <p data-ur="ہم درد پاکستان میں مریضوں کو گھر پر تصدیق شدہ فزیوتھراپسٹس سے جوڑتا ہے — شفاف فیس اور ہر وزٹ کی تصدیق کے ساتھ۔">Hum-Dard connects patients in Pakistan with verified physiotherapists at home — with transparent fees and every visit confirmed.</p>
+      <div class="contact" id="contact"></div>
+    </div>
+    <div>
+      <h4 data-ur="مریض">Patients</h4>
+      <a href="/app/#/start/patient" data-ur="وزٹ بُک کریں">Book a visit</a>
+      <a href="#services" data-ur="ہم کیا علاج کرتے ہیں">What we treat</a>
+      <a href="#how" data-ur="طریقہ کار">How it works</a>
+      <a href="#faq" data-ur="سوالات">FAQ</a>
+    </div>
+    <div>
+      <h4 data-ur="فزیوتھراپسٹ">Physiotherapists</h4>
+      <a href="/app/#/start/doctor" data-ur="شامل ہوں">Join Hum-Dard</a>
+      <a href="#pricing" data-ur="لیڈ فیس">Lead fees</a>
+      <a href="/app/#/start/doctor" data-ur="لاگ ان">Log in</a>
+    </div>
+    <div>
+      <h4 data-ur="ایپ حاصل کریں">Get the app</h4>
+      <a class="store store--sm" href="/download/humdard.apk" download><svg class="ic"><use href="#i-android"/></svg><span><small data-ur="اینڈرائیڈ">Android</small><b>APK</b></span></a>
+      <a href="/app/" data-ur="ویب ایپ کھولیں">Open the web app</a>
+    </div>
+  </div>
+  <div class="container footer__bottom">
+    <span>© <span id="year">2026</span> Hum-Dard · ہم درد</span>
+    <span><span data-ur="تصاویر">Photos</span>: <a href="https://www.pexels.com" rel="noopener" target="_blank">Pexels</a> · <a href="/app/#/staff" data-ur="اسٹاف لاگ ان">Staff login</a></span>
+  </div>
+</footer>
+
+<a class="fab" href="/app/#/start/patient" aria-label="Book a visit"><svg class="ic"><use href="#i-calendar"/></svg><span data-ur="بُک کریں">Book</span></a>
+
+<script src="/assets/site.js" defer></script>
+</body>
+</html>

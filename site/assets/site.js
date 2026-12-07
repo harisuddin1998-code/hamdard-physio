@@ -1,0 +1,125 @@
+// Hum-Dard website: language switch (shared with the app), mobile menu, scroll effects, APK size.
+(() => {
+  document.documentElement.classList.add('js');
+
+  /** Contact details shown in the footer. Empty values are hidden. */
+  const CONTACT = {
+    phone: '',      // e.g. '+92 300 1234567'
+    whatsapp: '',   // e.g. '923001234567' (digits only)
+    email: '',      // e.g. 'help@humdard.pk'
+  };
+
+  // ── Language ────────────────────────────────────────────────────────────
+  // The Flutter app stores its language in localStorage "flutter.lang" as a JSON string,
+  // so a choice made here carries into the app at /app/ (and back).
+  const KEY = 'flutter.lang';
+  const TITLES = {
+    en: 'Hum-Dard · ہم درد — Verified home physiotherapy in Pakistan',
+    ur: 'ہم درد — گھر پر تصدیق شدہ فزیوتھراپی',
+  };
+  const stored = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+  let lang = stored() || ((navigator.language || '').toLowerCase().startsWith('ur') ? 'ur' : 'en');
+
+  function applyLang(l) {
+    lang = l === 'ur' ? 'ur' : 'en';
+    const root = document.documentElement;
+    root.lang = lang;
+    root.dir = lang === 'ur' ? 'rtl' : 'ltr';
+    document.title = TITLES[lang];
+    document.querySelectorAll('[data-ur]').forEach((el) => {
+      if (el.dataset.en === undefined) el.dataset.en = el.innerHTML;
+      el.innerHTML = lang === 'ur' ? el.dataset.ur : el.dataset.en;
+    });
+    document.querySelectorAll('img[data-ur-src]').forEach((img) => {
+      img.src = lang === 'ur' ? img.dataset.urSrc : img.dataset.enSrc;
+    });
+    document.querySelectorAll('.lang button').forEach((b) => {
+      b.classList.toggle('on', b.dataset.lang === lang);
+      b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    });
+    renderContact();
+  }
+  document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => {
+    try { localStorage.setItem(KEY, JSON.stringify(b.dataset.lang)); } catch { /* private mode */ }
+    applyLang(b.dataset.lang);
+  }));
+
+  // ── Contact (footer) ────────────────────────────────────────────────────
+  function renderContact() {
+    const box = document.getElementById('contact');
+    if (!box) return;
+    const ur = lang === 'ur';
+    const rows = [];
+    const icon = (id) => `<svg class="ic"><use href="#${id}"/></svg>`;
+    if (CONTACT.phone) rows.push(`<a href="tel:${CONTACT.phone.replace(/[^+\d]/g, '')}">${icon('i-phone')}<span dir="ltr">${CONTACT.phone}</span></a>`);
+    if (CONTACT.whatsapp) rows.push(`<a href="https://wa.me/${CONTACT.whatsapp}" target="_blank" rel="noopener">${icon('i-phone')}WhatsApp</a>`);
+    if (CONTACT.email) rows.push(`<a href="mailto:${CONTACT.email}">${icon('i-help')}<span dir="ltr">${CONTACT.email}</span></a>`);
+    if (!rows.length) rows.push(`<span>${icon('i-help')}${ur ? 'کوئی مسئلہ؟ ایپ پوچھے تو «ابھی نہیں» یا «مسئلہ رپورٹ کریں» دبائیں — ہماری ٹیم آپ کو کال کرے گی۔' : 'A problem with a visit? Tap “Not yet” or “Report issue” when the app asks — our team will call you.'}</span>`);
+    rows.push(`<span>${icon('i-pin')}${ur ? 'لاہور · کراچی · اسلام آباد · راولپنڈی' : 'Lahore · Karachi · Islamabad · Rawalpindi'}</span>`);
+    box.innerHTML = rows.join('');
+  }
+
+  // ── APK size ────────────────────────────────────────────────────────────
+  fetch('/download/humdard.apk', { method: 'HEAD', cache: 'no-store' }).then((r) => {
+    const n = Number(r.headers.get('content-length'));
+    if (!r.ok || !n) return;
+    const mb = `${Math.round(n / 1048576)} MB`;
+    document.querySelectorAll('.apk-size').forEach((el) => {
+      el.dataset.en = `Free APK · ${mb}`;
+      el.dataset.ur = `مفت APK · <span dir="ltr">${mb}</span>`;
+      el.innerHTML = lang === 'ur' ? el.dataset.ur : el.dataset.en;
+    });
+    document.querySelectorAll('.apk-size2').forEach((el) => { el.textContent = `Android 6+ · ${mb}`; });
+  }).catch(() => {});
+
+  // ── Header shadow, mobile menu, floating button ─────────────────────────
+  const header = document.querySelector('.header');
+  const fab = document.querySelector('.fab');
+  const hero = document.querySelector('.hero');
+  const onScroll = () => {
+    header.classList.toggle('scrolled', scrollY > 8);
+    if (fab && hero) fab.classList.toggle('show', scrollY > hero.offsetTop + hero.offsetHeight - 200);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  const nav = document.getElementById('nav');
+  const burger = document.getElementById('burger');
+  const setMenu = (open) => {
+    nav.classList.toggle('open', open);
+    burger.innerHTML = `<svg class="ic"><use href="#${open ? 'i-x' : 'i-menu'}"/></svg>`;
+    burger.setAttribute('aria-expanded', String(open));
+    nav.inert = matchMedia('(max-width: 980px)').matches && !open;
+  };
+  burger.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  nav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && nav.classList.contains('open')) {
+      setMenu(false);
+      burger.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    const path = event.composedPath();
+    if (!path.includes(nav) && !path.includes(burger)) setMenu(false);
+  });
+  matchMedia('(max-width: 980px)').addEventListener('change', () => setMenu(false));
+  setMenu(false);
+
+  // ── Reveal on scroll ────────────────────────────────────────────────────
+  const items = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      // small stagger for siblings that appear together
+      const sibs = [...e.target.parentElement.children].filter((c) => c.classList.contains('reveal'));
+      e.target.style.transitionDelay = `${Math.min(sibs.indexOf(e.target), 5) * 70}ms`;
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+    }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    items.forEach((el) => io.observe(el));
+  } else items.forEach((el) => el.classList.add('in'));
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+  applyLang(lang);
+})();

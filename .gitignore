@@ -17,6 +17,7 @@ node_modules/
 
 # Local stack
 local/.data/
+local/.web/
 
 # Android / release artifacts
 app/android/local.properties

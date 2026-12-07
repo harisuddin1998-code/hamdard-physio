@@ -1,0 +1,91 @@
+HUM-DARD — REPOSITORY LAUNCH REVIEW
+Review date: 7 December 2026
+
+VERDICT
+Promising functional MVP; not ready for an unrestricted public launch with
+real patient information or real wallet top-ups. A supervised demo using
+synthetic data is appropriate. A limited real-user pilot should follow the
+authentication, payment, privacy and operational work below.
+
+WHAT IS ALREADY GOOD
+Patient requests, verified-doctor onboarding, area-based lead matching,
+appointment tracking, manual wallet top-ups, disputes and admin queues exist.
+SQL functions own wallet mutations and appointment transitions. Row-level
+policies restrict reads; lead-feed functions mask contact information.
+English and Urdu flows, a public website, Android and web builds are present.
+The separation between data/repo, screens, shared widgets and SQL is useful.
+
+LAUNCH BLOCKERS / REQUIRED EVIDENCE
+1. local/config.mjs and local/gateway.mjs: default universal OTP is 123456.
+   The gateway logs codes; random mode still only logs them rather than
+   delivering SMS. OTP requests can reset the per-code attempt counter, and
+   staff-password attempts have no visible endpoint rate limiter. Connect
+   production phone auth, remove demo credentials/code logging and test abuse
+   controls before allowing public access. Hosted Supabase is a separate
+   deployment path; this review did not inspect any live hosted configuration.
+
+2. app/lib/core/config.dart: payment destination defaults to 0300-0000000;
+   helpline is empty. site/assets/site.js also has empty contact settings.
+   Configure and verify the real receiving account and a reachable support
+   channel. Confirm who reviews deposits, disputes and appointments, and when.
+
+3. app/android/app/build.gradle.kts: release uses debug signing and the
+   com.example.humdard application ID. AndroidManifest.xml allows cleartext
+   traffic. Set up the actual release identity/signing and an HTTPS production
+   endpoint; validate on real devices. Existing APK was not rebuilt by this
+   review, so it does not contain these UI changes.
+
+4. Patient alerts currently depend on the app being open / realtime updates.
+   README explicitly lists push/SMS delivery as unfinished. Verify an external
+   notification or staffed callback process before relying on arrival checks
+   and the 24-hour automatic fee settlement.
+
+5. No dedicated privacy/terms pages were found in site/. CNICs, degrees,
+   addresses and health descriptions need an explicit collection/retention/
+   deletion policy and user-facing explanation. Confirm actual clinical
+   verification and service-area coverage before publishing coverage and
+   license-check claims. This is a product/code review, not legal certification.
+
+6. Backups/restores, monitoring, production storage access, SMS delivery,
+   deployment secrets, concurrency under load and live-device acceptance were
+   not proven by this review. Exercise these against an isolated staging stack.
+
+UI/UX CHANGES IMPLEMENTED
+- Responsive app welcome screen: desktop split layout and clear patient/physio
+  actions, calmer typography, trust details and less decorative header space.
+- Darker teal action surfaces, better contrast on coral floating actions,
+  consistent card borders and a softer background.
+- Patient condition choices now wrap naturally with responsive columns and
+  readable Urdu labels instead of fixed-height, truncated grid tiles.
+- Confirmation before cancelling a patient request; pull-to-refresh on short
+  patient lists; retain loaded content during refresh; respect reduced motion
+  for entrance animations.
+- Public website visual refinement, clearer CTA hierarchy, language selection
+  semantics, skip link, visible keyboard focus, Escape/outside-click menu close
+  and hidden mobile navigation removed from keyboard focus.
+- Corrected unverified approval-time promises and misleading settlement copy
+  on the welcome screen and public website.
+
+VALIDATION
+- Existing Flutter unit tests: 3 passed.
+- Existing isolated PGlite SQL lifecycle suite: 74 passed, 0 failed.
+  Covers business transitions, fees, refunds, scheduler and ledger replay.
+  It stubs auth and does not SET ROLE authenticated for full RLS testing;
+  its second-accept check is sequential, not a real concurrent load test.
+- Flutter analyze --no-fatal-infos: exits successfully; 52 informational
+  deprecation/style diagnostics remain. Plain flutter analyze exits nonzero
+  for those diagnostics. No compile errors were reported.
+- Flutter release web build: successful into local/.web/app.
+- Browser verification: passed at website widths 360/768/1440 and app welcome
+  widths 360/1440 in English and Urdu, including mobile-menu keyboard behavior,
+  website horizontal overflow checks and patient-to-login navigation. Welcome
+  screenshots visually inspected. This is not a full authenticated workflow
+  regression or real-device accessibility audit.
+  Script: e2e/ui-review.mjs; screenshots: e2e/shots/ui-review/.
+- Existing local database preserved. No public deployment was performed.
+
+LOCAL PREVIEW
+Website: http://localhost:3000
+App: http://localhost:3000/app/
+Repeat local build: node local/preview-build.mjs
+Repeat UI checks: from e2e/, node ui-review.mjs

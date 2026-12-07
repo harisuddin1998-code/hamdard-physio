@@ -105,7 +105,7 @@ class _PatientHomeState extends State<PatientHome> {
           var i = 0;
           Widget anim(Widget w) => FadeSlideIn(delay: FadeSlideIn.stagger(i++), child: w);
 
-          return ListView(padding: EdgeInsets.zero, children: [
+          return ListView(physics: const AlwaysScrollableScrollPhysics(), padding: EdgeInsets.zero, children: [
             _Header(onPost: () => _newPost()),
             Narrow(
               child: Padding(
@@ -156,7 +156,12 @@ class _Header extends StatelessWidget {
             PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
               onSelected: (v) async {
-                if (v == 'help') showOk(context, '${tr('Helpline', 'ہیلپ لائن')}: ${AppConfig.helpline}');
+                if (v == 'help') {
+                  showOk(context, AppConfig.helpline.isNotEmpty
+                      ? '${tr('Helpline', 'ہیلپ لائن')}: ${AppConfig.helpline}'
+                      : tr('Physio not there at the visit time? Tap "Not yet" when the app asks. A problem with the session? Tap "Report issue" afterwards. Our team is alerted and calls you.',
+                          'وزٹ کے وقت فزیو نہیں پہنچا؟ ایپ پوچھے تو «ابھی نہیں» دبائیں۔ سیشن میں مسئلہ؟ بعد میں «مسئلہ رپورٹ کریں» دبائیں۔ ہماری ٹیم کو اطلاع ملتی ہے اور وہ آپ کو کال کرتی ہے۔'));
+                }
                 if (v == 'doctor') {
                   session.wantsDoctor = true;
                   context.go('/doctor/register');
@@ -219,31 +224,24 @@ class _QuickPicks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tags = conditionTags.entries.where((e) => e.key != 'OTHER').toList();
-    return GridView.count(
-      crossAxisCount: 3,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 0.95,
-      children: [
+    return LayoutBuilder(builder: (context, constraints) {
+      final columns = constraints.maxWidth < 360 || MediaQuery.textScalerOf(context).scale(14) > 19 ? 1 : 2;
+      final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
+      return Wrap(spacing: 10, runSpacing: 10, children: [
         for (final e in tags)
-          SoftCard(
-            padding: const EdgeInsets.all(10),
+          SizedBox(width: width, child: SoftCard(
+            padding: const EdgeInsets.all(14),
             radius: 18,
             onTap: () => onPick(e.key),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              IconBadge(conditionIcon(e.key), color: conditionColor(e.key), size: 42),
-              const SizedBox(height: 8),
-              Text(bi(e.value),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, height: 1.2)),
+            child: Row(children: [
+              IconBadge(conditionIcon(e.key), color: conditionColor(e.key), size: 38),
+              const SizedBox(width: 10),
+              Expanded(child: BiText(e.value,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.4))),
             ]),
-          ),
-      ],
-    );
+          )),
+      ]);
+    });
   }
 }
 
@@ -386,6 +384,21 @@ class _OpenPostCard extends StatelessWidget {
               child: TextButton(
                 style: TextButton.styleFrom(foregroundColor: AppColors.danger),
                 onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: Text(tr('Cancel this request?', 'یہ درخواست منسوخ کریں؟')),
+                      content: Text(tr('Physiotherapists will no longer be able to accept it. You can post a new request later.',
+                          'فزیوتھراپسٹ اب یہ درخواست قبول نہیں کر سکیں گے۔ آپ بعد میں نئی درخواست بھیج سکتے ہیں۔')),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+                            child: Text(tr('Keep request', 'درخواست برقرار رکھیں'))),
+                        TextButton(onPressed: () => Navigator.pop(dialogContext, true),
+                            child: Text(tr('Cancel request', 'درخواست منسوخ کریں'))),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true || !context.mounted) return;
                   if (await guarded(context, () => Repo.cancelPost(p['id'] as int))) onCancel();
                 },
                 child: Text(bi(('Cancel request', 'درخواست منسوخ کریں'))),

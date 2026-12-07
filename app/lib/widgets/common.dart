@@ -21,6 +21,7 @@ class AsyncListState<T> extends State<AsyncList<T>> {
   late Future<T> _future = widget.load();
 
   Future<void> refresh() async {
+    if (!mounted) return;
     final f = widget.load();
     setState(() => _future = f);
     try {
@@ -35,7 +36,7 @@ class AsyncListState<T> extends State<AsyncList<T>> {
       child: FutureBuilder<T>(
         future: _future,
         builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
+          if (snap.connectionState != ConnectionState.done && !snap.hasData) {
             return const SkeletonList();
           }
           if (snap.hasError) {

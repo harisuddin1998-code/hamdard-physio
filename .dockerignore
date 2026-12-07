@@ -4,6 +4,7 @@ app/build
 app/android
 app/web
 local/.data
+local/.web
 e2e
 .git
 .claude

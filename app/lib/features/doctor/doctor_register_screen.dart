@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/errors.dart';
@@ -119,7 +120,8 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
     });
     if (ok) {
       session.wantsDoctor = false;
-      await session.reload(); // router moves to the "under review" screen
+      await session.reload();
+      if (mounted) context.go('/doctor/status'); // "under review"
     }
   }
 

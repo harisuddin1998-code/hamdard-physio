@@ -142,8 +142,18 @@ function buildWeb() {
     run(cfg.flutter, ['create', '.', '--platforms=web,android', '--project-name', 'humdard'], opts);
   }
   run(cfg.flutter, ['pub', 'get'], opts);
+  const out = path.resolve(cfg.webRoot);
+  fs.rmSync(out, { recursive: true, force: true });
   run(cfg.flutter, ['build', 'web', process.env.WEB_MODE || '--release', // WEB_MODE=--profile keeps readable stack traces
+    '--base-href', '/app/', '--output', path.join(out, 'app'),
     `--dart-define=SUPABASE_URL=${cfg.publicUrl}`, `--dart-define=SUPABASE_ANON_KEY=${anonKey()}`], opts);
+  copySite(out);
+}
+
+/** The public website (site/) is served at "/", the Flutter app at "/app/". */
+function copySite(out) {
+  fs.cpSync(path.join(ROOT, 'site'), out, { recursive: true });
+  console.log(`Website + app ready in ${out}`);
 }
 
 /** Release APK. The phone can't reach "localhost", so pass the PC's address: node hum.mjs build-apk http://192.168.x.x:54321 */
@@ -162,13 +172,17 @@ function buildApk(apiUrl) {
   console.log(`APK ready: ${out}`);
 }
 
-/** Web build for the server (deploy/web, committed): no URL baked in → it uses the host it is served from. */
+/** Build for the server (deploy/web, committed): website at "/", app at "/app/". No URL baked in → the app
+ *  talks to the host it is served from. */
 function buildDeploy() {
   const appDir = path.join(ROOT, 'app');
   const opts = { cwd: appDir, stdio: 'inherit', env, shell: process.platform === 'win32' };
   run(cfg.flutter, ['pub', 'get'], opts);
-  run(cfg.flutter, ['build', 'web', '--release', '--output', path.join(ROOT, 'deploy', 'web'),
+  const out = path.join(ROOT, 'deploy', 'web');
+  fs.rmSync(out, { recursive: true, force: true });
+  run(cfg.flutter, ['build', 'web', '--release', '--base-href', '/app/', '--output', path.join(out, 'app'),
     `--dart-define=SUPABASE_ANON_KEY=${anonKey()}`], opts);
+  copySite(out);
 }
 
 const cmd = process.argv[2];

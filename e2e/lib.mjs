@@ -4,7 +4,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import puppeteer from 'puppeteer-core';
 
-export const APP = process.env.APP_URL || 'http://localhost:3000';
+export const APP = process.env.APP_URL || 'http://localhost:3000/app'; // the website is at "/", the app at "/app/"
 export const SHOTS = path.resolve('shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

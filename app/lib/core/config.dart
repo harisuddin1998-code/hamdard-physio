@@ -13,8 +13,8 @@ class AppConfig {
   static const topupAccountNo = String.fromEnvironment('TOPUP_ACCOUNT_NO', defaultValue: '0300-0000000');
   static const topupAccountTitle = String.fromEnvironment('TOPUP_ACCOUNT_TITLE', defaultValue: 'Hum-Dard Health');
 
-  /// Ops helpline shown to patients.
-  static const helpline = String.fromEnvironment('HELPLINE', defaultValue: '+92 300 0000000');
+  /// Ops helpline shown to patients (build with --dart-define=HELPLINE=...). Hidden when empty.
+  static const helpline = String.fromEnvironment('HELPLINE');
 
   static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 }
