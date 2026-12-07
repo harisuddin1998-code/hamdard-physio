@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 import 'alert_prompt.dart';
+import 'patient_home.dart';
 
 /// Active appointment tracker with live status + the 2-tap prompts.
 class PatientAppointmentScreen extends StatefulWidget {
@@ -44,7 +45,7 @@ class _PatientAppointmentScreenState extends State<PatientAppointmentScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text('Appointment #${widget.id}')),
+        appBar: AppBar(title: Text('${tr('Appointment', 'اپائنٹمنٹ')} #${widget.id}')),
         body: Narrow(
           child: AsyncList<Appt>(
             key: _list,
@@ -55,13 +56,17 @@ class _PatientAppointmentScreenState extends State<PatientAppointmentScreen> {
                 const SizedBox(height: 16),
               ],
               FadeSlideIn(child: _DoctorCard(a)),
+              if (a.isActive) ...[
+                const SizedBox(height: 14),
+                FadeSlideIn(delay: const Duration(milliseconds: 40), child: _NextStepBanner(patientNextStep(a))),
+              ],
               const SizedBox(height: 14),
               FadeSlideIn(
                 delay: const Duration(milliseconds: 80),
                 child: Row(children: [
-                  Expanded(child: _Fact(Icons.event_rounded, 'When · کب', whenText(a.scheduledAt))),
+                  Expanded(child: _Fact(Icons.event_rounded, bi(('When', 'وقت')), whenText(a.scheduledAt))),
                   const SizedBox(width: 10),
-                  Expanded(child: _Fact(Icons.payments_rounded, 'Fee · فیس', rs(a.agreedRate), color: AppColors.accent)),
+                  Expanded(child: _Fact(Icons.payments_rounded, bi(('Fee', 'فیس')), rs(a.agreedRate), color: AppColors.accent)),
                 ]),
               ),
               if (a.condition != null) ...[
@@ -74,7 +79,7 @@ class _PatientAppointmentScreenState extends State<PatientAppointmentScreen> {
                       const IconBadge(Icons.healing_rounded, size: 38, color: AppColors.violet),
                       const SizedBox(width: 12),
                       Expanded(child: Text(a.condition!, style: const TextStyle(fontWeight: FontWeight.w500))),
-                      if (a.sessionNumber > 1) Pill('Session #${a.sessionNumber}', icon: Icons.repeat_rounded),
+                      if (a.sessionNumber > 1) Pill('${tr('Session', 'سیشن')} #${a.sessionNumber}', icon: Icons.repeat_rounded),
                     ]),
                   ),
                 ),
@@ -89,18 +94,18 @@ class _PatientAppointmentScreenState extends State<PatientAppointmentScreen> {
                 SoftCard(
                   color: const Color(0xFFFFF1F1),
                   border: AppColors.danger.withValues(alpha: 0.3),
-                  child: const Row(children: [
-                    IconBadge(Icons.support_agent_rounded, color: AppColors.danger),
-                    SizedBox(width: 12),
+                  child: Row(children: [
+                    const IconBadge(Icons.support_agent_rounded, color: AppColors.danger),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: Text('Our operations team is reviewing this and will call you. '
-                          '· ہماری ٹیم اس کا جائزہ لے رہی ہے اور آپ کو کال کرے گی۔'),
+                      child: Text(bi(('Our operations team is reviewing this and will call you.',
+                          'ہماری ٹیم اس کا جائزہ لے رہی ہے اور آپ کو کال کرے گی۔'))),
                     ),
                   ]),
                 ),
               const SizedBox(height: 12),
               Center(
-                child: Pill('Need help? ${AppConfig.helpline}', icon: Icons.headset_mic_rounded, color: AppColors.muted),
+                child: Pill('${tr('Need help?', 'مدد چاہیے؟')} ${AppConfig.helpline}', icon: Icons.headset_mic_rounded, color: AppColors.muted),
               ),
             ]),
           ),
@@ -138,13 +143,13 @@ class _DoctorCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(a.doctorName, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
-            Text('${a.doctor['degree'] ?? 'Physiotherapist'} · ${a.doctor['experience_years'] ?? 0} yrs',
+            Text('${a.doctor['degree'] ?? tr('Physiotherapist', 'فزیوتھراپسٹ')} · ${a.doctor['experience_years'] ?? 0} ${tr('yrs', 'سال')}',
                 style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13)),
             const SizedBox(height: 8),
             Row(children: [
               const Icon(Icons.verified_rounded, color: Colors.white, size: 16),
               const SizedBox(width: 4),
-              Text('Verified by Hum-Dard', style: TextStyle(color: Colors.white.withValues(alpha: 0.95), fontSize: 12, fontWeight: FontWeight.w600)),
+              Text(bi(('Verified by Hum-Dard', 'ہم درد سے تصدیق شدہ')), style: TextStyle(color: Colors.white.withValues(alpha: 0.95), fontSize: 12, fontWeight: FontWeight.w600)),
             ]),
           ]),
         ),
@@ -153,7 +158,7 @@ class _DoctorCard extends StatelessWidget {
             color: Colors.white,
             shape: const CircleBorder(),
             child: IconButton(
-              tooltip: 'Call ${a.doctorPhone}',
+              tooltip: '${tr('Call', 'کال کریں')} ${a.doctorPhone}',
               icon: const Icon(Icons.call_rounded, color: AppColors.primary),
               onPressed: () => launchUrl(Uri.parse('tel:${a.doctorPhone}')),
             ),
@@ -261,4 +266,27 @@ class _Dot extends StatelessWidget {
       child: Icon(done ? Icons.check_rounded : icon, size: 17, color: done ? Colors.white : AppColors.muted.withValues(alpha: 0.6)),
     );
   }
+}
+
+/// Big, plain "what happens next" banner at the top of the tracker.
+class _NextStepBanner extends StatelessWidget {
+  const _NextStepBanner(this.step);
+  final (IconData, Bi) step;
+  @override
+  Widget build(BuildContext context) => SoftCard(
+        color: AppColors.accentSoft,
+        padding: const EdgeInsets.all(16),
+        child: Row(children: [
+          IconBadge(step.$1, color: AppColors.accent, filled: true, size: 46),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(bi(('What happens next', 'اب آگے کیا ہوگا')),
+                  style: const TextStyle(color: AppColors.accent, fontSize: 12, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 3),
+              Text(bi(step.$2), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5, height: 1.45)),
+            ]),
+          ),
+        ]),
+      );
 }

@@ -1,13 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'theme.dart';
 
-/// Bilingual label: (English, Urdu). Shown together so patients and doctors can read either.
+/// Label in both languages: (English, Urdu). Only the language the user picked is shown.
 typedef Bi = (String, String);
 
-String bi(Bi b) => '${b.$1} · ${b.$2}';
+enum Lang { en, ur }
 
-/// English on top, Urdu (right-to-left) underneath.
+/// The app language, chosen on the welcome / login screens (and in each portal's menu). Saved on the device.
+class AppLang {
+  static final notifier = ValueNotifier<Lang>(Lang.en);
+  static Lang get current => notifier.value;
+  static bool get isUrdu => notifier.value == Lang.ur;
+  static Locale get locale => Locale(notifier.value.name);
+
+  static Future<void> load() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      notifier.value = p.getString('lang') == 'ur' ? Lang.ur : Lang.en;
+    } catch (_) {/* default English */}
+  }
+
+  static Future<void> set(Lang l) async {
+    if (notifier.value == l) return;
+    notifier.value = l;
+    try {
+      (await SharedPreferences.getInstance()).setString('lang', l.name);
+    } catch (_) {}
+  }
+}
+
+/// The label in the current language.
+String bi(Bi b) => AppLang.isUrdu ? b.$2 : b.$1;
+
+/// Inline pick, for text with values in it: tr('$n min ago', '$n منٹ پہلے').
+String tr(String en, String ur) => AppLang.isUrdu ? ur : en;
+
+/// A label in the current language; Urdu is set in Nastaliq.
 class BiText extends StatelessWidget {
   const BiText(this.label, {super.key, this.style, this.center = false});
   final Bi label;
@@ -17,23 +47,72 @@ class BiText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = style ?? Theme.of(context).textTheme.titleMedium!;
-    return Column(
-      crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(label.$1, style: base, textAlign: center ? TextAlign.center : null),
-        Text(label.$2,
-            textDirection: TextDirection.rtl,
-            textAlign: center ? TextAlign.center : null,
-            // Nastaliq: the script Urdu readers expect (tall glyphs → slightly smaller size).
-            style: AppTheme.urdu(base.copyWith(
-                fontSize: (base.fontSize ?? 16) * 0.8,
-                height: 1.7,
-                fontWeight: FontWeight.w400,
-                color: base.color?.withValues(alpha: 0.85) ?? Theme.of(context).colorScheme.onSurfaceVariant))),
-      ],
+    return Text(
+      bi(label),
+      textAlign: center ? TextAlign.center : null,
+      style: AppLang.isUrdu ? AppTheme.urdu(base.copyWith(height: 1.9)) : base,
     );
   }
+}
+
+/// English | اردو switch.
+class LangToggle extends StatelessWidget {
+  const LangToggle({super.key, this.onDark = false});
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<Lang>(
+        valueListenable: AppLang.notifier,
+        builder: (context, lang, _) {
+          final fg = onDark ? Colors.white : AppColors.primary;
+          Widget seg(Lang l, String text) {
+            final on = lang == l;
+            return Semantics(
+              button: true,
+              selected: on,
+              label: text,
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () => AppLang.set(l),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: on ? (onDark ? Colors.white : AppColors.primary) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Text(text,
+                      style: (l == Lang.ur ? AppTheme.urdu(const TextStyle(height: 1.5)) : const TextStyle()).copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: on ? (onDark ? AppColors.primaryDark : Colors.white) : fg,
+                      )),
+                ),
+              ),
+            );
+          }
+
+          return Directionality(
+            textDirection: TextDirection.ltr,
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: onDark ? Colors.white.withValues(alpha: 0.16) : AppColors.mint,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: onDark ? Colors.white.withValues(alpha: 0.3) : AppColors.line),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const SizedBox(width: 4),
+                Icon(Icons.translate_rounded, size: 16, color: fg),
+                const SizedBox(width: 4),
+                seg(Lang.en, 'English'),
+                seg(Lang.ur, 'اردو'),
+              ]),
+            ),
+          );
+        },
+      );
 }
 
 class T {

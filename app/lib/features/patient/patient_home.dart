@@ -27,6 +27,27 @@ double apptProgress(String status) => switch (status) {
       _ => 0.5,
     };
 
+/// One plain sentence: where this visit stands and what happens next (shown on cards and the tracker).
+(IconData, Bi) patientNextStep(Appt a) => switch (a.status) {
+      'ACCEPTED' => (Icons.phone_in_talk_rounded,
+          ('${a.doctorName} will call you to agree on the time and fee.', '${a.doctorName} آپ کو کال کر کے وقت اور فیس طے کریں گے۔')),
+      'PENDING_CALL' => (Icons.support_agent_rounded,
+          ('Our team will call you shortly to confirm the visit.', 'ہماری ٹیم جلد آپ کو کال کر کے وزٹ کی تصدیق کرے گی۔')),
+      'CALL_CONFIRMED' => (Icons.event_available_rounded,
+          ('Visit confirmed for ${whenText(a.scheduledAt)}. We will ask you when the physio arrives.',
+              'وزٹ ${whenText(a.scheduledAt)} کو طے ہے۔ فزیو کے پہنچنے پر ہم آپ سے پوچھیں گے۔')),
+      'ARRIVED' => (Icons.self_improvement_rounded,
+          ('Session in progress. Pay the physio directly after the session.', 'سیشن جاری ہے۔ سیشن کے بعد فیس براہِ راست فزیو کو دیں۔')),
+      'COMPLETED' => (Icons.rate_review_rounded,
+          ('Session ended. Please confirm it went well.', 'سیشن ختم ہو گیا۔ براہِ کرم تصدیق کریں کہ سب ٹھیک رہا۔')),
+      'SETTLED' => (Icons.celebration_rounded,
+          ('Completed. Your physio can book your next session directly.', 'مکمل۔ آپ کا فزیو اگلا سیشن براہِ راست بُک کر سکتا ہے۔')),
+      'DISPUTED' => (Icons.support_agent_rounded,
+          ('Our team is reviewing your report and will call you.', 'ہماری ٹیم آپ کی شکایت دیکھ رہی ہے اور آپ کو کال کرے گی۔')),
+      'CANCELLED' => (Icons.cancel_rounded, ('This visit was cancelled.', 'یہ وزٹ منسوخ ہو گیا۔')),
+      _ => (Icons.info_rounded, statusLabels[a.status] ?? (a.status, a.status)),
+    };
+
 class PatientHome extends StatefulWidget {
   const PatientHome({super.key});
   @override
@@ -95,7 +116,7 @@ class _PatientHomeState extends State<PatientHome> {
                   for (final a in active) anim(_ApptCard(a)),
                   if (open.isNotEmpty) const SectionTitle(T.myRequests),
                   for (final p in open) anim(_OpenPostCard(p, onCancel: refresh)),
-                  const SectionTitle(('What hurts?', 'کہاں درد ہے؟')),
+                  SectionTitle(('What hurts? Tap to book', 'کہاں درد ہے؟ بُک کرنے کے لیے ٹیپ کریں')),
                   anim(_QuickPicks(onPick: _newPost)),
                   if (nothingYet) ...[const SectionTitle(('How it works', 'یہ کیسے کام کرتا ہے')), anim(const _HowItWorks())],
                   if (past.isNotEmpty) const SectionTitle(('History', 'سابقہ')),
@@ -119,7 +140,9 @@ class _Header extends StatelessWidget {
     final session = SessionScope.of(context);
     final text = Theme.of(context).textTheme;
     final hour = DateTime.now().hour;
-    final greet = hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening');
+    final greet = hour < 12
+        ? tr('Good morning', 'صبح بخیر')
+        : (hour < 17 ? tr('Good afternoon', 'سہ پہر بخیر') : tr('Good evening', 'شام بخیر'));
     return GradientHero(
       padding: const EdgeInsets.fromLTRB(20, 8, 8, 26),
       child: Narrow(
@@ -129,33 +152,32 @@ class _Header extends StatelessWidget {
             const SizedBox(width: 8),
             Text(bi(T.appName), style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
             const Spacer(),
+            const LangToggle(onDark: true),
             PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
               onSelected: (v) async {
-                if (v == 'help') showOk(context, 'Helpline: ${AppConfig.helpline}');
+                if (v == 'help') showOk(context, '${tr('Helpline', 'ہیلپ لائن')}: ${AppConfig.helpline}');
                 if (v == 'doctor') {
                   session.wantsDoctor = true;
                   context.go('/doctor/register');
                 }
                 if (v == 'logout') await session.signOut();
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'help', child: Text('Help · مدد')),
-                PopupMenuItem(value: 'doctor', child: Text('Register as physiotherapist')),
-                PopupMenuItem(value: 'logout', child: Text('Log out · لاگ آؤٹ')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'help', child: Text(bi(('Help', 'مدد')))),
+                PopupMenuItem(value: 'doctor', child: Text(bi(('Register as physiotherapist', 'بطور فزیوتھراپسٹ رجسٹر کریں')))),
+                PopupMenuItem(value: 'logout', child: Text(bi(('Log out', 'لاگ آؤٹ')))),
               ],
             ),
           ]),
           const SizedBox(height: 14),
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsetsDirectional.only(end: 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('$greet 👋', style: text.titleMedium?.copyWith(color: Colors.white.withValues(alpha: 0.9))),
               const SizedBox(height: 2),
-              Text('Feel better at home', style: text.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-              Text('گھر بیٹھے بہتر محسوس کریں',
-                  textDirection: TextDirection.rtl,
-                  style: AppTheme.urdu(TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 15, height: 1.8))),
+              BiText(('Feel better at home', 'گھر بیٹھے صحت یاب ہوں'),
+                  style: text.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
               const SizedBox(height: 16),
               // Primary call to action
               Material(
@@ -171,8 +193,9 @@ class _Header extends StatelessWidget {
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Book a home physio', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                          Text('Share your pain & budget · 1 minute',
+                          Text(bi(('Book a home physio', 'گھر پر فزیو بُک کریں')),
+                              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                          Text(bi(('Share your pain & budget · 1 minute', 'اپنا درد اور بجٹ بتائیں · 1 منٹ')),
                               style: text.bodySmall?.copyWith(color: AppColors.muted)),
                         ]),
                       ),
@@ -212,7 +235,7 @@ class _QuickPicks extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               IconBadge(conditionIcon(e.key), color: conditionColor(e.key), size: 42),
               const SizedBox(height: 8),
-              Text(e.value.$1,
+              Text(bi(e.value),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -242,8 +265,8 @@ class _HowItWorks extends StatelessWidget {
             child: Row(children: [
               Stack(clipBehavior: Clip.none, children: [
                 IconBadge(steps[i].$1, size: 44),
-                Positioned(
-                  right: -4,
+                PositionedDirectional(
+                  end: -4,
                   top: -4,
                   child: Container(
                     width: 18,
@@ -313,6 +336,10 @@ class _ApptCard extends StatelessWidget {
               ),
             ),
           ]),
+          if (a.isActive) ...[
+            const SizedBox(height: 12),
+            _NextStep(patientNextStep(a)),
+          ],
         ]),
       ),
     );
@@ -340,21 +367,54 @@ class _OpenPostCard extends StatelessWidget {
                 maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500)),
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 6, children: [
-              Pill('${rs(p['offered_rate'] as int)} / session', color: AppColors.accent, icon: Icons.payments_rounded),
+              Pill('${rs(p['offered_rate'] as int)} ${tr('/ session', 'فی سیشن')}', color: AppColors.accent, icon: Icons.payments_rounded),
               if ((p['areas'] as Map?)?['name'] != null)
                 Pill((p['areas'] as Map)['name'] as String, icon: Icons.place_rounded),
+              Pill(tr('Posted ${ago(parseDt(p['created_at']))}', 'پوسٹ: ${ago(parseDt(p['created_at']))}'),
+                  icon: Icons.schedule_rounded, color: AppColors.muted),
             ]),
+            const SizedBox(height: 12),
+            const _NextStep((
+              Icons.notifications_active_rounded,
+              (
+                'Verified physios in your area can see this now. The first one to accept will call you — keep your phone nearby.',
+                'آپ کے علاقے کے تصدیق شدہ فزیو یہ درخواست دیکھ رہے ہیں۔ جو پہلے قبول کرے گا وہ آپ کو کال کرے گا — فون پاس رکھیں۔'
+              )
+            )),
             Align(
-              alignment: Alignment.centerRight,
+              alignment: AlignmentDirectional.centerEnd,
               child: TextButton(
                 style: TextButton.styleFrom(foregroundColor: AppColors.danger),
                 onPressed: () async {
                   if (await guarded(context, () => Repo.cancelPost(p['id'] as int))) onCancel();
                 },
-                child: const Text('Cancel request · منسوخ کریں'),
+                child: Text(bi(('Cancel request', 'درخواست منسوخ کریں'))),
               ),
             ),
           ]),
         ),
+      );
+}
+
+/// "What happens next" line used on cards.
+class _NextStep extends StatelessWidget {
+  const _NextStep(this.step);
+  final (IconData, Bi) step;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(14)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(step.$1, size: 20, color: AppColors.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(bi(('What happens next', 'اب آگے کیا ہوگا')),
+                  style: const TextStyle(color: AppColors.primary, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+              const SizedBox(height: 2),
+              Text(bi(step.$2), style: const TextStyle(color: AppColors.ink, fontSize: 13.5, height: 1.45)),
+            ]),
+          ),
+        ]),
       );
 }

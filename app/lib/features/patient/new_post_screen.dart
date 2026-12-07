@@ -60,7 +60,7 @@ class _NewPostScreenState extends State<NewPostScreen> {
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     if (_area == null && _pos == null) {
-      showOk(context, 'Choose your area or use current location · علاقہ منتخب کریں');
+      showOk(context, bi(('Choose your area or use current location', 'اپنا علاقہ منتخب کریں یا موجودہ لوکیشن استعمال کریں')));
       return;
     }
     setState(() => _busy = true);
@@ -82,7 +82,7 @@ class _NewPostScreenState extends State<NewPostScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
-      showOk(context, 'Posted! Nearby physios can now see your request · درخواست بھیج دی گئی');
+      showOk(context, bi(('Posted! Nearby physios can now see your request', 'درخواست بھیج دی گئی! قریبی فزیو اب اسے دیکھ سکتے ہیں')));
       context.pop();
     }
   }
@@ -100,8 +100,8 @@ class _NewPostScreenState extends State<NewPostScreen> {
                 TextFormField(
                   controller: _name,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(hintText: 'e.g. Ayesha Khan', prefixIcon: Icon(Icons.badge_outlined)),
-                  validator: (v) => (v ?? '').trim().length < 2 ? 'Required · ضروری' : null,
+                  decoration: InputDecoration(hintText: tr('e.g. Ayesha Khan', 'مثلاً عائشہ خان'), prefixIcon: Icon(Icons.badge_outlined)),
+                  validator: (v) => (v ?? '').trim().length < 2 ? bi(('Required', 'ضروری')) : null,
                 ),
               ]),
               // ── 2. Pain ──
@@ -113,7 +113,7 @@ class _NewPostScreenState extends State<NewPostScreen> {
                   children: conditionTags.entries
                       .map((e) => ChoiceChip(
                             avatar: _tag == e.key ? null : Icon(conditionIcon(e.key), size: 16, color: conditionColor(e.key)),
-                            label: Text(e.value.$1),
+                            label: Text(bi(e.value)),
                             selected: _tag == e.key,
                             onSelected: (s) => setState(() => _tag = s ? e.key : null),
                           ))
@@ -123,8 +123,8 @@ class _NewPostScreenState extends State<NewPostScreen> {
                 TextFormField(
                   controller: _condition,
                   maxLines: 3,
-                  decoration: const InputDecoration(hintText: 'e.g. Lower back pain for 2 weeks, hard to bend'),
-                  validator: (v) => (v ?? '').trim().length < 5 ? 'Please describe briefly · مختصر بتائیں' : null,
+                  decoration: InputDecoration(hintText: tr('e.g. Lower back pain for 2 weeks, hard to bend', 'مثلاً دو ہفتوں سے کمر میں درد، جھکنے میں مشکل')),
+                  validator: (v) => (v ?? '').trim().length < 5 ? bi(('Please describe briefly', 'مختصراً بیان کریں')) : null,
                 ),
               ]),
               // ── 3. Location ──
@@ -132,16 +132,16 @@ class _NewPostScreenState extends State<NewPostScreen> {
                 _label(T.city),
                 DropdownButtonFormField<City>(
                   value: _city,
-                  hint: const Text('Select city · شہر منتخب کریں'),
+                  hint: Text(bi(('Select city', 'شہر منتخب کریں'))),
                   decoration: const InputDecoration(prefixIcon: Icon(Icons.location_city_rounded)),
                   items: _cities.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(),
                   onChanged: _pickCity,
-                  validator: (v) => v == null ? 'Required · ضروری' : null,
+                  validator: (v) => v == null ? bi(('Required', 'ضروری')) : null,
                 ),
                 _label(T.area),
                 DropdownButtonFormField<Area>(
                   value: _area,
-                  hint: const Text('Select area · علاقہ منتخب کریں'),
+                  hint: Text(bi(('Select area', 'علاقہ منتخب کریں'))),
                   decoration: const InputDecoration(prefixIcon: Icon(Icons.map_rounded)),
                   items: _areas.map((a) => DropdownMenuItem(value: a, child: Text(a.name))).toList(),
                   onChanged: (a) => setState(() => _area = a),
@@ -152,14 +152,14 @@ class _NewPostScreenState extends State<NewPostScreen> {
                 TextFormField(
                   controller: _address,
                   maxLines: 2,
-                  decoration: const InputDecoration(hintText: 'e.g. House 12, Street 4, Block K'),
+                  decoration: InputDecoration(hintText: tr('e.g. House 12, Street 4, Block K', 'مثلاً مکان 12، گلی 4، بلاک K')),
                 ),
                 const SizedBox(height: 6),
-                const Row(children: [
+                Row(children: [
                   Icon(Icons.lock_rounded, size: 14, color: AppColors.muted),
                   SizedBox(width: 6),
                   Expanded(
-                    child: Text('Your address is shared only with the physio who accepts',
+                    child: Text(bi(('Your address is shared only with the physio who accepts', 'آپ کا پتہ صرف اسی فزیو کو دکھایا جائے گا جو قبول کرے')),
                         style: TextStyle(color: AppColors.muted, fontSize: 12)),
                   ),
                 ]),
@@ -171,7 +171,7 @@ class _NewPostScreenState extends State<NewPostScreen> {
                   width: double.infinity,
                   child: SegmentedButton<String>(
                     segments: slotLabels.entries
-                        .map((e) => ButtonSegment(value: e.key, label: Text(e.value.$1.split(' ').first)))
+                        .map((e) => ButtonSegment(value: e.key, label: Text(AppLang.isUrdu ? e.value.$2 : e.value.$1.split(' ').first)))
                         .toList(),
                     selected: {_slot},
                     onSelectionChanged: (s) => setState(() => _slot = s.first),
@@ -180,7 +180,7 @@ class _NewPostScreenState extends State<NewPostScreen> {
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                  label: Text(_date == null ? 'Any day (optional) · کوئی بھی دن' : dateOnly(_date)),
+                  label: Text(_date == null ? bi(('Any day (optional)', 'کوئی بھی دن')) : dateOnly(_date)),
                   onPressed: () async {
                     final now = DateTime.now();
                     final d = await showDatePicker(
@@ -197,8 +197,8 @@ class _NewPostScreenState extends State<NewPostScreen> {
                   decoration: const InputDecoration(prefixText: 'Rs. '),
                   validator: (v) {
                     final n = int.tryParse(v ?? '');
-                    if (n == null || n < 500) return 'Minimum Rs. 500 · کم از کم 500 روپے';
-                    if (n > 50000) return 'Too high';
+                    if (n == null || n < 500) return bi(('Minimum Rs. 500', 'کم از کم 500 روپے'));
+                    if (n > 50000) return tr('Too high', 'بہت زیادہ');
                     return null;
                   },
                 ),
@@ -211,10 +211,31 @@ class _NewPostScreenState extends State<NewPostScreen> {
                     ),
                 ]),
                 const SizedBox(height: 6),
-                Text('Typical home session in your city: Rs. 1,500 – 3,500 · عام فیس',
+                Text(bi(('Typical home session in your city: Rs. 1,500 – 3,500', 'آپ کے شہر میں گھر پر سیشن کی عام فیس: 1,500 – 3,500 روپے')),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.muted)),
               ]),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+              // What happens after submitting — no surprises.
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(16)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Icon(Icons.info_rounded, color: AppColors.primary, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      bi((
+                        'After you submit, verified physios near you see your request (not your phone or address). '
+                            'The first to accept calls you to agree on the time.',
+                        'جمع کرنے کے بعد آپ کے قریب کے تصدیق شدہ فزیو آپ کی درخواست دیکھیں گے (آپ کا فون یا پتہ نہیں)۔ '
+                            'جو پہلے قبول کرے گا وہ وقت طے کرنے کے لیے آپ کو کال کرے گا۔'
+                      )),
+                      style: const TextStyle(fontSize: 13, height: 1.45, color: AppColors.ink),
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 16),
               DecoratedBox(
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: AppColors.glow(AppColors.primary)),
                 child: FilledButton.icon(

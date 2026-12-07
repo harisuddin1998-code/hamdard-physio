@@ -18,7 +18,7 @@ class DoctorStatusScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(bi(T.appName)),
-        actions: [TextButton(onPressed: session.signOut, child: const Text('Log out'))],
+        actions: [TextButton(onPressed: session.signOut, child: Text(bi(('Log out', 'لاگ آؤٹ'))))],
       ),
       body: Narrow(
         child: AsyncList<Map<String, dynamic>?>(
@@ -46,9 +46,9 @@ class DoctorStatusScreen extends StatelessWidget {
                 Text('Reason: ${p?['rejection_reason'] ?? '-'}', textAlign: TextAlign.center)
               else
                 ...[
-                  const Text(
-                    'Our team is checking your CNIC and degree. This usually takes less than 24 hours. '
-                    'Pull down to refresh.',
+                  Text(
+                    bi(('Our team is checking your CNIC and degree. This usually takes less than 24 hours. Pull down to refresh.',
+                        'ہماری ٹیم آپ کا شناختی کارڈ اور ڈگری چیک کر رہی ہے۔ عموماً 24 گھنٹے سے کم وقت لگتا ہے۔ تازہ کرنے کے لیے نیچے کھینچیں۔')),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.muted, height: 1.5),
                   ),
@@ -56,9 +56,9 @@ class DoctorStatusScreen extends StatelessWidget {
                   SoftCard(
                     child: Column(children: [
                       for (final (i, (icon, label)) in const [
-                        (Icons.upload_file_rounded, 'Documents received'),
-                        (Icons.fact_check_rounded, 'Team verification'),
-                        (Icons.campaign_rounded, 'Start receiving leads'),
+                        (Icons.upload_file_rounded, ('Documents received', 'دستاویزات موصول')),
+                        (Icons.fact_check_rounded, ('Team verification', 'ٹیم کی جانب سے تصدیق')),
+                        (Icons.campaign_rounded, ('Start receiving leads', 'لیڈز ملنا شروع')),
                       ].indexed)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -68,11 +68,11 @@ class DoctorStatusScreen extends StatelessWidget {
                                 filled: i < 2, size: 36),
                             const SizedBox(width: 12),
                             Expanded(
-                              child: Text(label,
+                              child: Text(bi(label),
                                   style: TextStyle(fontWeight: i == 1 ? FontWeight.w800 : FontWeight.w500,
                                       color: i == 2 ? AppColors.muted : AppColors.ink)),
                             ),
-                            if (i == 1) const Pill('In progress', color: AppColors.primary),
+                            if (i == 1) Pill(tr('In progress', 'جاری ہے'), color: AppColors.primary),
                           ]),
                         ),
                     ]),
@@ -82,7 +82,7 @@ class DoctorStatusScreen extends StatelessWidget {
               if (rejected)
                 FilledButton(
                   onPressed: () => context.go('/doctor/register'),
-                  child: const Text('Fix & resubmit · درست کر کے دوبارہ جمع کریں'),
+                  child: Text(bi(('Fix & resubmit', 'درست کر کے دوبارہ جمع کریں'))),
                 )
               else
                 OutlinedButton(
@@ -90,7 +90,7 @@ class DoctorStatusScreen extends StatelessWidget {
                     await refresh();
                     await session.reload(); // moves to the doctor portal once approved
                   },
-                  child: const Text('Check status · حالت دیکھیں'),
+                  child: Text(bi(('Check status', 'حالت دیکھیں'))),
                 ),
             ]);
           },

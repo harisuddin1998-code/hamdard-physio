@@ -51,7 +51,7 @@ class AsyncListState<T> extends State<AsyncList<T>> {
                 child: FilledButton.tonalIcon(
                   onPressed: refresh,
                   icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Retry · دوبارہ کوشش'),
+                  label: Text(bi(('Retry', 'دوبارہ کوشش'))),
                 ),
               ),
             ]);
@@ -106,7 +106,7 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color(status);
-    final label = statusLabels[status]?.$1 ?? status;
+    final label = statusLabels[status] != null ? bi(statusLabels[status]!) : status;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: c.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(30)),
@@ -161,7 +161,7 @@ class CallButton extends StatelessWidget {
   Widget build(BuildContext context) => phone == null
       ? const SizedBox.shrink()
       : IconButton.filledTonal(
-          tooltip: 'Call $phone',
+          tooltip: '${tr('Call', 'کال کریں')} $phone',
           icon: const Icon(Icons.call),
           onPressed: () => launchUrl(Uri.parse('tel:$phone')),
         );
@@ -185,14 +185,14 @@ Future<String?> askText(BuildContext context, {required String title, String? hi
       title: Text(title),
       content: TextField(controller: c, autofocus: true, maxLines: 3, decoration: InputDecoration(hintText: hint)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel', 'واپس'))),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
           onPressed: () {
             if (required && c.text.trim().isEmpty) return;
             Navigator.pop(ctx, c.text.trim());
           },
-          child: const Text('OK'),
+          child: Text(tr('OK', 'ٹھیک ہے')),
         ),
       ],
     ),

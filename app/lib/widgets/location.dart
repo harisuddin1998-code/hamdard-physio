@@ -32,7 +32,7 @@ class _LocationButtonState extends State<LocationButton> {
       final p = await Geolocator.getCurrentPosition();
       widget.onChanged((lat: p.latitude, lng: p.longitude));
     } catch (e) {
-      if (mounted) showOk(context, '$e · لوکیشن دستیاب نہیں');
+      if (mounted) showOk(context, bi(('$e', 'لوکیشن دستیاب نہیں')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

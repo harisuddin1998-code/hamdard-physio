@@ -31,11 +31,11 @@ class _AlertPromptState extends State<AlertPrompt> {
       final r = await Repo.respondAlert(_alert['id'] as int, response, reason: reason, description: description);
       if (!mounted) return;
       showOk(context, switch (r) {
-        'ARRIVED' => 'Great! Enjoy your session · بہت خوب!',
-        'FLAGGED' => 'Our team will call you shortly · ہماری ٹیم جلد آپ سے رابطہ کرے گی',
-        'SETTLED' => 'Thank you! · شکریہ!',
-        'DISPUTED' => 'Issue reported. Our team will contact you · ٹیم آپ سے رابطہ کرے گی',
-        _ => 'Saved',
+        'ARRIVED' => bi(('Great! Enjoy your session', 'بہت خوب! آپ کا سیشن اچھا گزرے')),
+        'FLAGGED' => bi(('Our team will call you shortly', 'ہماری ٹیم جلد آپ سے رابطہ کرے گی')),
+        'SETTLED' => bi(('Thank you!', 'شکریہ!')),
+        'DISPUTED' => bi(('Issue reported. Our team will contact you', 'شکایت درج ہو گئی۔ ہماری ٹیم آپ سے رابطہ کرے گی')),
+        _ => tr('Saved', 'محفوظ ہو گیا'),
       });
     });
     if (mounted) setState(() => _busy = false);
@@ -72,7 +72,7 @@ class _AlertPromptState extends State<AlertPrompt> {
             const SizedBox(width: 6),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_isArrival ? 'Visit check · آمد کی تصدیق' : 'Session check · سیشن کی تصدیق',
+                Text(_isArrival ? bi(('Visit check', 'آمد کی تصدیق')) : bi(('Session check', 'سیشن کی تصدیق')),
                     style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12, fontWeight: FontWeight.w600)),
                 Text(widget.appt.doctorName,
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
@@ -82,6 +82,16 @@ class _AlertPromptState extends State<AlertPrompt> {
           const SizedBox(height: 12),
           BiText(_isArrival ? T.arrivedQ : T.completedQ,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: Colors.white)),
+          const SizedBox(height: 6),
+          // Say plainly what each answer does.
+          Text(
+            _isArrival
+                ? bi(('Tap Yes when the physio is at your door. "Not yet" lets our team know so we can call you.',
+                    'فزیو دروازے پر پہنچ جائیں تو "جی ہاں" دبائیں۔ "ابھی نہیں" دبانے پر ہماری ٹیم آپ کو کال کرے گی۔'))
+                : bi(('Yes confirms your session went well. If something was wrong, report it and we will call you.',
+                    '"جی ہاں" سے سیشن کی تصدیق ہوتی ہے۔ اگر کوئی مسئلہ تھا تو رپورٹ کریں، ہم آپ کو کال کریں گے۔')),
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13, height: 1.45),
+          ),
           const SizedBox(height: 18),
           if (_busy)
             const Center(child: CircularProgressIndicator(color: Colors.white))
@@ -135,7 +145,7 @@ class _IssueSheetState extends State<_IssueSheet> {
             Expanded(child: BiText(T.reportIssue, style: Theme.of(context).textTheme.titleLarge)),
           ]),
           const SizedBox(height: 6),
-          const Text('Our team will review it and call you · ٹیم آپ سے رابطہ کرے گی', style: TextStyle(color: AppColors.muted)),
+          Text(bi(('Our team will review it and call you', 'ہماری ٹیم جائزہ لے کر آپ کو کال کرے گی')), style: TextStyle(color: AppColors.muted)),
           const SizedBox(height: 14),
           Wrap(
             spacing: 8,
@@ -152,12 +162,12 @@ class _IssueSheetState extends State<_IssueSheet> {
           TextField(
             controller: _desc,
             maxLines: 3,
-            decoration: const InputDecoration(hintText: 'Tell us what happened (optional) · کیا ہوا؟'),
+            decoration: InputDecoration(hintText: bi(('Tell us what happened (optional)', 'بتائیں کیا ہوا (اختیاری)'))),
           ),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () => Navigator.pop(context, (_reason, _desc.text.trim())),
-            child: const Text('Submit · جمع کریں'),
+            child: Text(bi(('Submit', 'جمع کریں'))),
           ),
         ]),
       );

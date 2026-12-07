@@ -30,13 +30,13 @@ class _OtpScreenState extends State<OtpScreen> {
 
   Future<void> _resend() async {
     if (await guarded(context, () => sb.auth.signInWithOtp(phone: widget.phone))) {
-      if (mounted) showOk(context, 'Code sent again · کوڈ دوبارہ بھیج دیا گیا');
+      if (mounted) showOk(context, bi(('Code sent again', 'کوڈ دوبارہ بھیج دیا گیا')));
     }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(actions: const [LangToggle(), SizedBox(width: 12)]),
         body: Narrow(
           maxWidth: 480,
           child: ListView(padding: const EdgeInsets.all(24), children: [
@@ -48,13 +48,15 @@ class _OtpScreenState extends State<OtpScreen> {
             ),
             const SizedBox(height: 6),
             Text.rich(TextSpan(style: const TextStyle(color: AppColors.muted), children: [
-              const TextSpan(text: 'Sent to '),
-              TextSpan(text: widget.phone, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+              TextSpan(text: tr('Sent to ', 'کوڈ اس نمبر پر بھیجا گیا: ')),
+              TextSpan(text: '\u200E${widget.phone}', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
             ])),
             const SizedBox(height: 28),
             FadeSlideIn(
               delay: const Duration(milliseconds: 120),
-              child: TextField(
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: TextField(
                 controller: _ctrl,
                 autofocus: true,
                 keyboardType: TextInputType.number,
@@ -67,6 +69,7 @@ class _OtpScreenState extends State<OtpScreen> {
                   if (v.length == 6) _verify();
                 },
               ),
+              ),
             ),
             const SizedBox(height: 8),
             const SizedBox(height: 16),
@@ -74,7 +77,7 @@ class _OtpScreenState extends State<OtpScreen> {
               onPressed: _busy ? null : _verify,
               child: _busy ? const CircularProgressIndicator() : Text(bi(T.verify)),
             ),
-            TextButton(onPressed: _resend, child: const Text('Resend code · کوڈ دوبارہ بھیجیں')),
+            TextButton(onPressed: _resend, child: Text(bi(('Resend code', 'کوڈ دوبارہ بھیجیں')))),
           ]),
         ),
       );

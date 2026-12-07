@@ -142,7 +142,7 @@ function buildWeb() {
     run(cfg.flutter, ['create', '.', '--platforms=web,android', '--project-name', 'humdard'], opts);
   }
   run(cfg.flutter, ['pub', 'get'], opts);
-  run(cfg.flutter, ['build', 'web', '--release',
+  run(cfg.flutter, ['build', 'web', process.env.WEB_MODE || '--release', // WEB_MODE=--profile keeps readable stack traces
     `--dart-define=SUPABASE_URL=${cfg.publicUrl}`, `--dart-define=SUPABASE_ANON_KEY=${anonKey()}`], opts);
 }
 

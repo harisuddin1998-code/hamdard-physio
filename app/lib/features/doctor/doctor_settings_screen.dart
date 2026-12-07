@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n.dart';
 import '../../core/errors.dart';
 import '../../data/repo.dart';
 import '../../widgets/area_picker.dart';
@@ -53,22 +54,25 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
             ));
     if (!mounted) return;
     setState(() => _busy = false);
-    if (ok) showOk(context, 'Saved · محفوظ ہو گیا');
+    if (ok) showOk(context, bi(('Saved', 'محفوظ ہو گیا')));
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Settings · ترتیبات')),
+        appBar: AppBar(title: Text(bi(('Settings', 'ترتیبات')))),
         body: _p == null
             ? const Center(child: CircularProgressIndicator())
             : Narrow(
                 child: ListView(padding: const EdgeInsets.all(16), children: [
+                  const SectionTitle(('Language', 'زبان')),
+                  const Align(alignment: AlignmentDirectional.centerStart, child: LangToggle()),
+                  const SizedBox(height: 8),
                   Card(
                     child: SwitchListTile(
                       value: _accepting,
                       onChanged: (v) => setState(() => _accepting = v),
-                      title: const Text('Accepting new leads · نئی لیڈز'),
-                      subtitle: const Text('Turn off when you are fully booked or on leave.'),
+                      title: Text(bi(('Accepting new leads', 'نئی لیڈز وصول کریں'))),
+                      subtitle: Text(bi(('Turn off when you are fully booked or on leave.', 'مصروف ہوں یا چھٹی پر ہوں تو بند کر دیں۔'))),
                     ),
                   ),
                   const SectionTitle(('Service area', 'کام کا علاقہ')),
@@ -83,7 +87,7 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
                     }),
                   ),
                   LocationButton(
-                      label: ('Set base location', 'بنیادی لوکیشن'),
+                      label: ('Set base location', 'اپنی بنیادی لوکیشن سیٹ کریں'),
                       value: _base,
                       onChanged: (p) => setState(() => _base = p)),
                   const SectionTitle(('Profile', 'پروفائل')),
@@ -92,11 +96,11 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
                       padding: const EdgeInsets.all(16),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         InfoRow(Icons.badge_outlined, '${_p!['full_name']} · ${_p!['degree_title']}'),
-                        InfoRow(Icons.credit_card, 'CNIC ${_p!['cnic_number']}'),
+                        InfoRow(Icons.credit_card, '${tr('CNIC', 'شناختی کارڈ')} ${_p!['cnic_number']}'),
                         InfoRow(Icons.account_balance_outlined,
                             '${_p!['payout_method']} · ${_p!['payout_account_no']} (${_p!['payout_account_title']})'),
                         const SizedBox(height: 4),
-                        Text('To change verified details, contact operations.',
+                        Text(bi(('To change verified details, contact operations.', 'تصدیق شدہ تفصیلات بدلنے کے لیے ہماری ٹیم سے رابطہ کریں۔')),
                             style: Theme.of(context).textTheme.bodySmall),
                       ]),
                     ),
@@ -104,7 +108,7 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
                   const SizedBox(height: 24),
                   FilledButton(
                     onPressed: _busy || _cityId == null ? null : _save,
-                    child: _busy ? const CircularProgressIndicator() : const Text('Save · محفوظ کریں'),
+                    child: _busy ? const CircularProgressIndicator() : Text(bi(('Save', 'محفوظ کریں'))),
                   ),
                 ]),
               ),

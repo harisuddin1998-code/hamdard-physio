@@ -67,7 +67,7 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     if (_cnicFront == null || _cnicBack == null || _degreeDoc == null) {
-      showOk(context, 'Upload CNIC (front & back) and degree · شناختی کارڈ اور ڈگری اپ لوڈ کریں');
+      showOk(context, bi(('Upload CNIC (front & back) and degree', 'شناختی کارڈ اور ڈگری اپ لوڈ کریں')));
       return;
     }
     if (_areaIds.isEmpty) {
@@ -75,14 +75,14 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
       return;
     }
     if (!_consent) {
-      showOk(context, 'Please accept the terms · شرائط قبول کریں');
+      showOk(context, bi(('Please accept the terms', 'شرائط قبول کریں')));
       return;
     }
     setState(() => _busy = true);
     final session = SessionScope.of(context);
     final ok = await guarded(context, () async {
       Future<String> up(String label, PickedDoc d) {
-        setState(() => _progress = 'Uploading $label…');
+        setState(() => _progress = tr('Uploading $label…', '$label اپ لوڈ ہو رہا ہے…'));
         return Repo.upload('doctor-docs', label, d.bytes, d.ext);
       }
 
@@ -90,7 +90,7 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
       final back = await up('cnic_back', _cnicBack!);
       final degree = await up('degree', _degreeDoc!);
       final license = _licenseDoc == null ? null : await up('license', _licenseDoc!);
-      setState(() => _progress = 'Submitting…');
+      setState(() => _progress = tr('Submitting…', 'جمع ہو رہا ہے…'));
       await Repo.registerDoctor({
         'p_full_name': _name.text.trim(),
         'p_cnic_number': _cnic.text.trim(),
@@ -123,14 +123,14 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
     }
   }
 
-  String? _req(String? v) => (v ?? '').trim().isEmpty ? 'Required · ضروری' : null;
+  String? _req(String? v) => (v ?? '').trim().isEmpty ? bi(('Required', 'ضروری')) : null;
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Physiotherapist registration'),
+          title: Text(bi(('Physiotherapist registration', 'فزیوتھراپسٹ رجسٹریشن'))),
           actions: [
-            TextButton(onPressed: () => SessionScope.of(context).signOut(), child: const Text('Log out')),
+            TextButton(onPressed: () => SessionScope.of(context).signOut(), child: Text(bi(('Log out', 'لاگ آؤٹ')))),
           ],
         ),
         body: Narrow(
@@ -139,13 +139,13 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
             child: ListView(padding: const EdgeInsets.all(16), children: [
               const BiText(('Join Hum-Dard', 'ہم درد میں شامل ہوں')),
               const SizedBox(height: 4),
-              Text('Our team verifies every physiotherapist before they can see patient leads.',
+              Text(bi(('Our team verifies every physiotherapist before they can see patient leads.', 'مریضوں کی لیڈز دیکھنے سے پہلے ہماری ٹیم ہر فزیوتھراپسٹ کی تصدیق کرتی ہے۔')),
                   style: Theme.of(context).textTheme.bodySmall),
               const SectionTitle(('Identity', 'شناخت')),
               TextFormField(
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Full name (as on CNIC) *'),
+                decoration: InputDecoration(labelText: '${tr('Full name (as on CNIC)', 'پورا نام (شناختی کارڈ کے مطابق)')} *'),
                 validator: _req,
               ),
               const SizedBox(height: 12),
@@ -153,9 +153,9 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
                 controller: _cnic,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly, _CnicFormatter()],
-                decoration: const InputDecoration(labelText: 'CNIC number *', hintText: '35202-1234567-1'),
+                decoration: InputDecoration(labelText: '${tr('CNIC number', 'شناختی کارڈ نمبر')} *', hintText: '35202-1234567-1'),
                 validator: (v) =>
-                    RegExp(r'^\d{5}-\d{7}-\d$').hasMatch(v ?? '') ? null : 'Format: 35202-1234567-1',
+                    RegExp(r'^\d{5}-\d{7}-\d$').hasMatch(v ?? '') ? null : '${tr('Format', 'فارمیٹ')}: 35202-1234567-1',
               ),
               const SizedBox(height: 12),
               DocPickerTile(
@@ -171,18 +171,18 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
               const SizedBox(height: 4),
               DropdownButtonFormField<String>(
                 value: _gender,
-                decoration: const InputDecoration(labelText: 'Gender (patients may prefer)'),
-                items: const [
-                  DropdownMenuItem(value: 'FEMALE', child: Text('Female')),
-                  DropdownMenuItem(value: 'MALE', child: Text('Male')),
-                  DropdownMenuItem(value: 'OTHER', child: Text('Other')),
+                decoration: InputDecoration(labelText: tr('Gender (patients may prefer)', 'جنس (کچھ مریض ترجیح دیتے ہیں)')),
+                items: [
+                  DropdownMenuItem(value: 'FEMALE', child: Text(tr('Female', 'خاتون'))),
+                  DropdownMenuItem(value: 'MALE', child: Text(tr('Male', 'مرد'))),
+                  DropdownMenuItem(value: 'OTHER', child: Text(tr('Other', 'دیگر'))),
                 ],
                 onChanged: (v) => setState(() => _gender = v),
               ),
               const SectionTitle(('Qualifications', 'تعلیمی قابلیت')),
               DropdownButtonFormField<String>(
                 value: _degree,
-                decoration: const InputDecoration(labelText: 'Degree *'),
+                decoration: InputDecoration(labelText: '${tr('Degree', 'ڈگری')} *'),
                 items: const ['DPT', 'BSPT', 'MSPT', 'PhD PT']
                     .map((d) => DropdownMenuItem(value: d, child: Text(d)))
                     .toList(),
@@ -195,7 +195,7 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
                   onChanged: (d) => setState(() => _degreeDoc = d)),
               TextFormField(
                 controller: _license,
-                decoration: const InputDecoration(labelText: 'License / council registration no.'),
+                decoration: InputDecoration(labelText: tr('License / council registration no.', 'لائسنس / کونسل رجسٹریشن نمبر')),
               ),
               const SizedBox(height: 12),
               DocPickerTile(
@@ -207,8 +207,8 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
                 controller: _experience,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(labelText: 'Years of experience *'),
-                validator: (v) => int.tryParse(v ?? '') == null ? 'Required' : null,
+                decoration: InputDecoration(labelText: '${tr('Years of experience', 'تجربہ (سال)')} *'),
+                validator: (v) => int.tryParse(v ?? '') == null ? tr('Required', 'ضروری') : null,
               ),
               const SectionTitle(('Service area', 'کام کا علاقہ')),
               ServiceAreaPicker(
@@ -238,13 +238,13 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
               TextFormField(
                 controller: _accountNo,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Account / mobile number *'),
+                decoration: InputDecoration(labelText: '${tr('Account / mobile number', 'اکاؤنٹ / موبائل نمبر')} *'),
                 validator: _req,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _accountTitle,
-                decoration: const InputDecoration(labelText: 'Account title *'),
+                decoration: InputDecoration(labelText: '${tr('Account title', 'اکاؤنٹ ٹائٹل')} *'),
                 validator: _req,
               ),
               const SizedBox(height: 16),
@@ -253,15 +253,18 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 onChanged: (v) => setState(() => _consent = v ?? false),
-                title: const Text(
+                title: Text(bi((
                     'I confirm my documents are genuine and agree that a one-time lead fee is charged from my '
-                    'prepaid wallet for the first session with each new patient (Rs. 350 / 600 / 1,000 by session rate). '
-                    'Repeat sessions have no platform fee.'),
+                        'prepaid wallet for the first session with each new patient (Rs. 350 / 600 / 1,000 by session rate). '
+                        'Repeat sessions have no platform fee.',
+                    'میں تصدیق کرتا/کرتی ہوں کہ میرے دستاویزات اصلی ہیں اور مجھے منظور ہے کہ ہر نئے مریض کے پہلے سیشن پر '
+                        'میرے پری پیڈ والٹ سے ایک بار لیڈ فیس کٹے گی (سیشن فیس کے مطابق 350 / 600 / 1,000 روپے)۔ '
+                        'دوبارہ سیشنز پر کوئی پلیٹ فارم فیس نہیں۔'))),
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _busy ? null : _submit,
-                child: _busy ? Text(_progress) : const Text('Submit for verification · تصدیق کے لیے جمع کریں'),
+                child: _busy ? Text(_progress) : Text(bi(('Submit for verification', 'تصدیق کے لیے جمع کریں'))),
               ),
               const SizedBox(height: 32),
             ]),

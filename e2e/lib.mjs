@@ -25,7 +25,7 @@ export async function openAs(browser, who) {
   await page.setViewport({ width: 412, height: 915, deviceScaleFactor: 1 });
   page.on('console', (m) => { if (m.text().includes('[HumDard]')) console.log(`   ⚠ [${who}] ${m.text().split('\n')[0]}`); });
   page.on('pageerror', (e) => {
-    const lines = String(e.stack || e.message).split(String.fromCharCode(10)).slice(0, 8);
+    const lines = String(e.stack || e.message).split(String.fromCharCode(10)).slice(0, 14);
     console.log(`   ⚠ [${who}] pageerror ${lines.join(' | ')}`);
   });
   await page.goto(`${APP}/?a11y=1#/`, { waitUntil: 'networkidle0' });

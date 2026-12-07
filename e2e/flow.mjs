@@ -60,10 +60,10 @@ async function postNeed(p, { name, tag, condition, area, budget }) {
   await p.scrollTo('e.g. House 12');
   await p.fill('e.g. House 12', 'House 45, Street 7, Block K');
   await p.scrollTo('Your budget per session');
-  await p.scrollTo('Submit · ');
+  await p.scrollTo('Submit');
   await p.replace('2000', String(budget), { at: 'Rs.', exact: true, chars: 8 }); // field shows its value only once focused
   await p.shot('post-form');
-  await p.tap('Submit · ', { wait: 2500 });
+  await p.tap('Submit', { exact: true, wait: 2500 });
 }
 
 async function openAppt(d, name) {
@@ -88,20 +88,28 @@ try {
   step('Doctor signs up with phone OTP and registers (CNIC, degree, service area, payout)');
   doctor = await openAs(browser, 'doctor');
   await doctor.shot('landing');
+  // Language switch: Urdu shows only Urdu (right-to-left); English shows only English.
+  await doctor.tap('اردو', { exact: true, wait: 1500 });
+  await doctor.waitFor('میں فزیوتھراپسٹ ہوں');
+  check(!(await doctor.has('I am a physiotherapist', 800)), 'Urdu mode shows Urdu only');
+  await doctor.shot('landing-urdu');
+  await doctor.tap('English', { exact: true, wait: 1500 });
+  await doctor.waitFor('I am a physiotherapist');
+  check(!(await doctor.has('میں فزیوتھراپسٹ ہوں', 800)), 'English mode shows English only');
   await phoneLogin(doctor, 'I am a physiotherapist', '03101111111');
   await doctor.waitFor('Physiotherapist registration');
   await doctor.fill('Full name (as on CNIC)', 'Dr Sara Ahmed');
   await doctor.fill('CNIC number', '3520212345671');
-  await doctor.upload('CNIC front · ', IMG.front);
-  await doctor.upload('CNIC back · ', IMG.back);
+  await doctor.upload('CNIC front', IMG.front);
+  await doctor.upload('CNIC back', IMG.back);
   await doctor.shot('register-identity');
   await doctor.scrollTo('Degree certificate');
   await doctor.upload('Degree certificate', IMG.degree);
   await doctor.fill('License / council registration no.', 'PPTA-4471');
   await doctor.scrollTo('Years of experience');
   await doctor.fill('Years of experience', '6');
-  await doctor.scrollTo('City · ');
-  await doctor.tap('City · ', { wait: 1500, top: true });
+  await doctor.scrollTo('City');
+  await doctor.tap('City', { wait: 1500, top: true });
   await doctor.tap('Lahore', { wait: 1500 });
   await doctor.scrollTo('DHA Phase 5');
   await doctor.tap('DHA Phase 5');
@@ -122,6 +130,7 @@ try {
   // ───────────── 2. Ops verifies the doctor ─────────────
   step('Ops logs in and approves the doctor');
   admin = await openAs(browser, 'ops');
+  await admin.scrollTo('Operations staff login');
   await admin.tap('Operations staff login');
   await admin.fill('Email', 'admin@humdard.local');
   await admin.fill('Password', process.env.ADMIN_PASSWORD || 'admin123');
@@ -178,7 +187,7 @@ try {
   // ───────────── 5. Doctor accepts the lead ─────────────
   step('Doctor sees the lead, accepts it — fee goes on HOLD');
   await doctor.reload();
-  await doctor.tap('Leads', { exact: true, wait: 1500 });
+  await doctor.tap('Leads', { wait: 1500 }); // tab label may carry a new-lead count badge
   await doctor.waitFor('Knee pain after ACL');
   await doctor.shot('lead-feed');
   check(!(await doctor.has('3001111111', 500)), 'feed hides patient phone before acceptance');
@@ -209,19 +218,19 @@ try {
   await visitTimeArrives(appt.id);
   await patient.waitFor('Has your physiotherapist arrived?', 20000);
   await patient.shot('arrival-prompt');
-  await patient.tap('Yes · جی ہاں', { exact: true, wait: 2500 });
+  await patient.tap('Yes', { exact: true, wait: 2500 });
   check(await statusOf(appt.id) === 'ARRIVED', 'patient tapped Yes → ARRIVED');
 
   // ───────────── 8. Session end + completion ─────────────
   step('Doctor taps "Session End" → patient confirms → SETTLED');
   await openAppt(doctor, 'Ali Khan');
-  await doctor.tap('Session End', { wait: 1200 });
+  await doctor.tap('Session End', { exact: true, wait: 1200 });
   await doctor.tap('End session', { exact: true, wait: 2500 });
   await doctor.waitFor('Waiting for the patient');
   await doctor.shot('session-ended');
   await patient.waitFor('Was your session completed satisfactorily?', 20000);
   await patient.shot('completion-prompt');
-  await patient.tap('Yes · جی ہاں', { exact: true, wait: 2500 });
+  await patient.tap('Yes', { exact: true, wait: 2500 });
   await patient.shot('completed');
   w = await wallet();
   check(await statusOf(appt.id) === 'SETTLED', 'SETTLED');
@@ -255,7 +264,7 @@ try {
   await postNeed(patient2, { name: 'Bilal Raza', tag: 'Back / neck pain', condition: 'Lower back pain, sitting job',
     area: 'Gulberg III', budget: 1200 });
   await doctor.reload();
-  await doctor.tap('Leads', { exact: true, wait: 1500 });
+  await doctor.tap('Leads', { wait: 1500 }); // tab label may carry a new-lead count badge
   await doctor.waitFor('Lower back pain, sitting job');
   await doctor.tap('Accept lead', { wait: 1200 });
   await doctor.tap('Accept', { exact: true, wait: 3000 });
@@ -268,16 +277,16 @@ try {
   await admin.tap('Mark Call Confirmed', { wait: 2000 });
   await visitTimeArrives(appt2.id);
   await patient2.waitFor('Has your physiotherapist arrived?', 20000);
-  await patient2.tap('Yes · جی ہاں', { exact: true, wait: 2500 });
+  await patient2.tap('Yes', { exact: true, wait: 2500 });
   await openAppt(doctor, 'Bilal Raza');
-  await doctor.tap('Session End', { wait: 1200 });
+  await doctor.tap('Session End', { exact: true, wait: 1200 });
   await doctor.tap('End session', { exact: true, wait: 2500 });
   await patient2.waitFor('Was your session completed satisfactorily?', 20000);
   await patient2.tap('Report issue', { wait: 1500 });
   await patient2.tap('Physio did not come', { wait: 500 });
   await patient2.fill('Tell us what happened', 'Doctor left after 10 minutes');
   await patient2.shot('report-issue');
-  await patient2.tap('Submit · جمع کریں', { exact: true, wait: 2500 });
+  await patient2.tap('Submit', { exact: true, wait: 2500 });
   check(await statusOf(appt2.id) === 'DISPUTED', 'patient report → DISPUTED');
   await admin.reload();
   await admin.tap('Open disputes', { wait: 1500 }); // overview tile → Disputes tab

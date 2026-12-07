@@ -27,6 +27,8 @@ class LandingScreen extends StatelessWidget {
             child: Narrow(
               maxWidth: 480,
               child: Column(children: [
+                const Align(alignment: AlignmentDirectional.centerEnd, child: LangToggle(onDark: true)),
+                const SizedBox(height: 8),
                 FadeSlideIn(
                   child: Container(
                     width: 84,
@@ -60,10 +62,10 @@ class LandingScreen extends StatelessWidget {
                 const SizedBox(height: 18),
                 FadeSlideIn(
                   delay: const Duration(milliseconds: 260),
-                  child: const Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-                    _HeroPill(Icons.verified_rounded, 'Verified physios'),
-                    _HeroPill(Icons.home_rounded, 'Treatment at home'),
-                    _HeroPill(Icons.payments_rounded, 'Pay after visit'),
+                  child: Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+                    _HeroPill(Icons.verified_rounded, bi(('Verified physios', 'تصدیق شدہ فزیو'))),
+                    _HeroPill(Icons.home_rounded, bi(('Treatment at home', 'گھر پر علاج'))),
+                    _HeroPill(Icons.payments_rounded, bi(('Pay after visit', 'سیشن کے بعد ادائیگی'))),
                   ]),
                 ),
               ]),
@@ -80,7 +82,7 @@ class LandingScreen extends StatelessWidget {
                   delay: const Duration(milliseconds: 320),
                   child: Padding(
                     padding: const EdgeInsets.only(left: 4, bottom: 12),
-                    child: Text('How can we help you today?',
+                    child: Text(bi(('How can we help you today?', 'آج ہم آپ کی کیا مدد کر سکتے ہیں؟')),
                         style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: AppColors.ink)),
                   ),
                 ),
@@ -89,7 +91,7 @@ class LandingScreen extends StatelessWidget {
                   child: _RoleCard(
                     icon: Icons.personal_injury_rounded,
                     label: T.needPhysio,
-                    subtitle: 'Book a home visit in minutes',
+                    subtitle: bi(('Book a home visit in minutes', 'چند منٹ میں گھر پر وزٹ بُک کریں')),
                     gradient: AppColors.brandGradient,
                     onTap: () {
                       session.wantsDoctor = false;
@@ -103,13 +105,15 @@ class LandingScreen extends StatelessWidget {
                   child: _RoleCard(
                     icon: Icons.medical_services_rounded,
                     label: T.iAmPhysio,
-                    subtitle: 'Get patients near you',
+                    subtitle: bi(('Get patients near you', 'اپنے قریب مریض حاصل کریں')),
                     onTap: () {
                       session.wantsDoctor = true;
                       context.push('/login');
                     },
                   ),
                 ),
+                const SizedBox(height: 28),
+                const FadeSlideIn(delay: Duration(milliseconds: 480), child: _HowItWorks()),
                 const SizedBox(height: 20),
                 // On the website, offer the Android app (served by the same server).
                 if (kIsWeb)
@@ -117,7 +121,7 @@ class LandingScreen extends StatelessWidget {
                     delay: const Duration(milliseconds: 500),
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.android_rounded, color: AppColors.success),
-                      label: const Text('Download Android app · ایپ ڈاؤن لوڈ'),
+                      label: Text(bi(('Download Android app', 'ایپ ڈاؤن لوڈ'))),
                       onPressed: () => launchUrl(Uri.base.resolve('/download/humdard.apk'), webOnlyWindowName: '_self'),
                     ),
                   ),
@@ -131,6 +135,95 @@ class LandingScreen extends StatelessWidget {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// Three plain steps so a first-time visitor understands the service before signing up.
+class _HowItWorks extends StatefulWidget {
+  const _HowItWorks();
+  @override
+  State<_HowItWorks> createState() => _HowItWorksState();
+}
+
+class _HowItWorksState extends State<_HowItWorks> {
+  bool _doctor = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = _doctor
+        ? <(IconData, Bi, Bi)>[
+            (Icons.how_to_reg_rounded, ('Register & get verified', 'رجسٹر کریں، تصدیق کروائیں'),
+                ('Upload CNIC and degree. Our team approves within 24 hours.',
+                    'شناختی کارڈ اور ڈگری اپ لوڈ کریں۔ ہماری ٹیم 24 گھنٹے میں منظوری دیتی ہے۔')),
+            (Icons.account_balance_wallet_rounded, ('Top up your wallet', 'والٹ ری چارج کریں'),
+                ('Requests near you appear once your balance covers the lead fee.',
+                    'جب بیلنس لیڈ فیس جتنا ہو تو آپ کے قریب کی درخواستیں نظر آتی ہیں۔')),
+            (Icons.campaign_rounded, ('Accept a request & visit', 'درخواست قبول کریں، وزٹ کریں'),
+                ('The fee is charged only after the patient confirms the session. No-shows are refunded.',
+                    'فیس صرف تب کٹتی ہے جب مریض سیشن کی تصدیق کرے۔ مریض نہ ملے تو رقم واپس۔')),
+          ]
+        : <(IconData, Bi, Bi)>[
+            (Icons.edit_note_rounded, ('Tell us your pain', 'اپنا درد بتائیں'),
+                ('Pick the problem, your area and the fee you can pay.', 'مسئلہ، علاقہ اور اپنی فیس منتخب کریں۔')),
+            (Icons.person_search_rounded, ('A verified physio accepts', 'تصدیق شدہ فزیو قبول کرتا ہے'),
+                ('Nearby physios see your request and one of them calls you.',
+                    'قریبی فزیو آپ کی درخواست دیکھتے ہیں اور ان میں سے ایک آپ کو کال کرتا ہے۔')),
+            (Icons.home_rounded, ('Treatment at your home', 'گھر پر علاج'),
+                ('Our team confirms the time by phone. You pay the physio after the session.',
+                    'ہماری ٹیم فون پر وقت کی تصدیق کرتی ہے۔ ادائیگی سیشن کے بعد فزیو کو کریں۔')),
+          ];
+    return SoftCard(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(bi(('How it works', 'یہ کیسے کام کرتا ہے')),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: false, label: Text(bi(('For patients', 'مریضوں کے لیے')))),
+            ButtonSegment(value: true, label: Text(bi(('For physios', 'فزیو کے لیے')))),
+          ],
+          selected: {_doctor},
+          onSelectionChanged: (v) => setState(() => _doctor = v.first),
+        ),
+        const SizedBox(height: 8),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          child: Column(key: ValueKey(_doctor), children: [
+            for (var i = 0; i < steps.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Stack(clipBehavior: Clip.none, children: [
+                    IconBadge(steps[i].$1, size: 44, color: _doctor ? AppColors.primary : AppColors.accent),
+                    PositionedDirectional(
+                      top: -6,
+                      start: -6,
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(color: AppColors.ink, shape: BoxShape.circle),
+                        child: Text('${i + 1}',
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(bi(steps[i].$2), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                      const SizedBox(height: 2),
+                      Text(bi(steps[i].$3), style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4)),
+                    ]),
+                  ),
+                ]),
+              ),
+          ]),
+        ),
+      ]),
     );
   }
 }

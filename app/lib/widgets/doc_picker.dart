@@ -38,7 +38,7 @@ class DocPickerTile extends StatelessWidget {
     if (size > 5 * 1024 * 1024) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('File must be under 5 MB · فائل 5MB سے کم ہو')));
+            .showSnackBar(SnackBar(content: Text(bi(('File must be under 5 MB', 'فائل 5MB سے کم ہو')))));
       }
       return;
     }

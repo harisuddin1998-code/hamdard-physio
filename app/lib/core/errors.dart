@@ -36,7 +36,7 @@ String errorText(Object e) {
   if (e is AuthException) return e.message;
   if (code != null && _messages.containsKey(code)) return bi(_messages[code]!);
   if (code != null) return code;
-  return 'Something went wrong · کچھ غلط ہو گیا\n$e';
+  return '${tr('Something went wrong', 'کچھ غلط ہو گیا')}\n$e';
 }
 
 void logError(Object e, [StackTrace? st]) => debugPrint('[HumDard] $e\n${st ?? ''}');

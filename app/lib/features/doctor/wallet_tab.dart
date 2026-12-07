@@ -42,8 +42,8 @@ class WalletTab extends StatelessWidget {
                       color: t['status'] == 'PENDING' ? AppColors.warning : AppColors.danger, size: 40),
                   title: Text('${rs(t['amount'] as int)} · ${t['method']}'),
                   subtitle: Text(t['status'] == 'PENDING'
-                      ? 'Awaiting approval · ref ${t['txn_reference']}'
-                      : 'Rejected: ${t['reject_reason'] ?? ''}'),
+                      ? tr('Awaiting approval · ref ${t['txn_reference']}', 'منظوری کا انتظار · ریفرنس ${t['txn_reference']}')
+                      : tr('Rejected: ${t['reject_reason'] ?? ''}', 'مسترد: ${t['reject_reason'] ?? ''}')),
                 ),
               ),
             const SectionTitle(('Transactions', 'لین دین')),
@@ -105,7 +105,7 @@ class _BalanceCard extends StatelessWidget {
             Row(children: [
               const Icon(Icons.account_balance_wallet_rounded, color: Colors.white70, size: 18),
               const SizedBox(width: 8),
-              Text('Available balance · دستیاب رقم', style: TextStyle(color: Colors.white.withValues(alpha: 0.8))),
+              Text(bi(('Available balance', 'دستیاب رقم')), style: TextStyle(color: Colors.white.withValues(alpha: 0.8))),
             ]),
             const SizedBox(height: 6),
             TweenAnimationBuilder<double>(
@@ -127,8 +127,8 @@ class _BalanceCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: _mini('On hold · روکی گئی', rs(w.held), AppColors.accent)),
-              Expanded(child: _mini('Total · کل', rs(w.total), AppColors.primaryLight)),
+              Expanded(child: _mini(bi(('On hold', 'روکی گئی')), rs(w.held), AppColors.accent)),
+              Expanded(child: _mini(bi(('Total', 'کل')), rs(w.total), AppColors.primaryLight)),
             ]),
             const SizedBox(height: 18),
             FilledButton.icon(
@@ -138,8 +138,8 @@ class _BalanceCard extends StatelessWidget {
               label: Text(bi(T.topUp)),
             ),
             const SizedBox(height: 10),
-            Text('Held = lead fees reserved for accepted leads. Deducted after the first session is confirmed; '
-                'refunded for fake leads / no-shows.',
+            Text(bi(('Held = lead fees reserved for accepted leads. Deducted after the first session is confirmed; '
+                'refunded for fake leads / no-shows.', 'روکی گئی رقم = قبول شدہ لیڈز کی فیس۔ پہلے سیشن کی تصدیق کے بعد کٹتی ہے؛ جعلی لیڈ یا مریض غائب ہونے پر واپس۔')),
                 style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12, height: 1.4)),
           ]),
         ),
@@ -167,11 +167,11 @@ class _LedgerRow extends StatelessWidget {
     final type = t['type'] as String;
     final amount = t['amount'] as int;
     final (IconData icon, Color color, String sign, String label) = switch (type) {
-      'TOPUP' => (Icons.south_west_rounded, AppColors.success, '+', 'Top-up'),
-      'HOLD' => (Icons.lock_clock_rounded, AppColors.warning, '', 'Lead fee on hold'),
-      'DEDUCT' => (Icons.north_east_rounded, AppColors.danger, '−', 'Lead fee charged'),
-      'REFUND' => (Icons.undo_rounded, AppColors.success, '+', 'Lead fee refunded'),
-      _ => (Icons.tune_rounded, AppColors.info, (t['direction'] as int) < 0 ? '−' : '+', 'Adjustment'),
+      'TOPUP' => (Icons.south_west_rounded, AppColors.success, '+', tr('Top-up', 'ری چارج')),
+      'HOLD' => (Icons.lock_clock_rounded, AppColors.warning, '', tr('Lead fee on hold', 'لیڈ فیس روکی گئی')),
+      'DEDUCT' => (Icons.north_east_rounded, AppColors.danger, '−', tr('Lead fee charged', 'لیڈ فیس کٹ گئی')),
+      'REFUND' => (Icons.undo_rounded, AppColors.success, '+', tr('Lead fee refunded', 'لیڈ فیس واپس')),
+      _ => (Icons.tune_rounded, AppColors.info, (t['direction'] as int) < 0 ? '−' : '+', tr('Adjustment', 'ایڈجسٹمنٹ')),
     };
     final note = (t['note'] ?? '').toString();
     return Padding(
@@ -188,8 +188,8 @@ class _LedgerRow extends StatelessWidget {
           ]),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('$sign${rs(amount)}', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 15)),
-          Text('Bal ${rs(t['available_after'] as int)}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+          Text('\u200E$sign${rs(amount)}', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 15)),
+          Text('${tr('Bal', 'بیلنس')} ${rs(t['available_after'] as int)}', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
         ]),
       ]),
     );

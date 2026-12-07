@@ -30,7 +30,7 @@ class _TopupScreenState extends State<TopupScreen> {
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     if (_shot == null) {
-      showOk(context, 'Attach the payment screenshot · اسکرین شاٹ لگائیں');
+      showOk(context, bi(('Attach the payment screenshot', 'ادائیگی کا اسکرین شاٹ لگائیں')));
       return;
     }
     setState(() => _busy = true);
@@ -41,7 +41,7 @@ class _TopupScreenState extends State<TopupScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
-      showOk(context, 'Request sent. Balance updates after verification · تصدیق کے بعد بیلنس اپ ڈیٹ ہوگا');
+      showOk(context, bi(('Request sent. Balance updates after verification', 'درخواست بھیج دی گئی۔ تصدیق کے بعد بیلنس اپ ڈیٹ ہوگا')));
       context.pop();
     }
   }
@@ -57,18 +57,18 @@ class _TopupScreenState extends State<TopupScreen> {
                 child: SoftCard(
                   gradient: AppColors.warmGradient,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Row(children: [
+                    Row(children: [
                       Icon(Icons.send_to_mobile_rounded, color: Colors.white, size: 20),
                       SizedBox(width: 8),
-                      Text('1. Send the amount to · رقم بھیجیں',
+                      Text(bi(('1. Send the amount to', '1۔ رقم اس اکاؤنٹ میں بھیجیں')),
                           style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
                     ]),
                     const SizedBox(height: 10),
                     SelectableText('${AppConfig.topupAccountNo}  (${AppConfig.topupAccountTitle})',
                         style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
-                    Text('Easypaisa or JazzCash', style: TextStyle(color: Colors.white.withValues(alpha: 0.9))),
+                    Text(tr('Easypaisa or JazzCash', 'ایزی پیسہ یا جاز کیش'), style: TextStyle(color: Colors.white.withValues(alpha: 0.9))),
                     const SizedBox(height: 12),
-                    Text('2. Enter the transaction ID and attach the screenshot below.',
+                    Text(bi(('2. Enter the transaction ID and attach the screenshot below.', '2۔ نیچے ٹرانزیکشن آئی ڈی درج کریں اور اسکرین شاٹ لگائیں۔')),
                         style: TextStyle(color: Colors.white.withValues(alpha: 0.9))),
                   ]),
                 ),
@@ -85,10 +85,10 @@ class _TopupScreenState extends State<TopupScreen> {
                 controller: _amount,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(labelText: 'Amount', prefixText: 'Rs. '),
+                decoration: InputDecoration(labelText: tr('Amount', 'رقم'), prefixText: 'Rs. '),
                 validator: (v) {
                   final n = int.tryParse(v ?? '') ?? 0;
-                  return n < 500 || n > 200000 ? 'Between Rs. 500 and Rs. 200,000' : null;
+                  return n < 500 || n > 200000 ? tr('Between Rs. 500 and Rs. 200,000', '500 سے 200,000 روپے کے درمیان') : null;
                 },
               ),
               const SizedBox(height: 12),
@@ -104,13 +104,13 @@ class _TopupScreenState extends State<TopupScreen> {
               TextFormField(
                 controller: _sender,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Sent from (account / mobile no.)'),
+                decoration: InputDecoration(labelText: tr('Sent from (account / mobile no.)', 'کس اکاؤنٹ / نمبر سے بھیجا')),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _ref,
-                decoration: const InputDecoration(labelText: 'Transaction ID (TID) *'),
-                validator: (v) => (v ?? '').trim().length < 4 ? 'Required' : null,
+                decoration: InputDecoration(labelText: '${tr('Transaction ID (TID)', 'ٹرانزیکشن آئی ڈی (TID)')} *'),
+                validator: (v) => (v ?? '').trim().length < 4 ? tr('Required', 'ضروری') : null,
               ),
               const SizedBox(height: 12),
               DocPickerTile(
@@ -124,7 +124,7 @@ class _TopupScreenState extends State<TopupScreen> {
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: AppColors.glow(AppColors.primary)),
                 child: FilledButton(
                 onPressed: _busy ? null : _submit,
-                child: _busy ? const CircularProgressIndicator() : const Text('Submit request · درخواست جمع کریں'),
+                child: _busy ? const CircularProgressIndicator() : Text(bi(('Submit request', 'درخواست جمع کریں'))),
               ),
               ),
             ]),
