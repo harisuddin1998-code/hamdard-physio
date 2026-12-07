@@ -1,11 +1,11 @@
 {
-    "name": "humdard",
-    "short_name": "humdard",
+    "name": "Hum-Dard",
+    "short_name": "Hum-Dard",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F7F4",
+    "theme_color": "#0B7A75",
+    "description": "Hum-Dard — home physiotherapy.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
