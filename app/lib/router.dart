@@ -33,8 +33,14 @@ GoRouter buildRouter(AppSession s) => GoRouter(
         // Links from the website: /start/patient or /start/doctor → the login for that role
         // (signed-in users just continue to their own home).
         if (loc.startsWith('/start/')) {
+          if (s.loggedIn && (s.loading || s.role == null)) {
+            _resumeAt = state.uri.toString();
+            return '/splash';
+          }
           s.wantsDoctor = loc == '/start/doctor';
-          return s.loggedIn ? '/' : '/login';
+          if (!s.loggedIn) return '/login';
+          if (!s.wantsDoctor && s.role == Role.doctor) return '/switch/patient';
+          return '/';
         }
         if (!s.loggedIn) {
           _resumeAt = null;
@@ -48,6 +54,8 @@ GoRouter buildRouter(AppSession s) => GoRouter(
         // Kept until the user moves on: a session refresh can re-check "/splash" after we already left it.
         if (loc == '/splash' && _resumeAt != null) return _resumeAt; // role rules below apply on the next pass
         if (loc != '/splash' && state.uri.toString() != _resumeAt) _resumeAt = null;
+
+        if (loc == '/switch/patient' && s.role == Role.doctor) return null;
 
         final approvedDoctor = s.role == Role.doctor && s.doctorStatus == 'APPROVED';
         final home = switch (s.role) {
@@ -67,6 +75,7 @@ GoRouter buildRouter(AppSession s) => GoRouter(
       routes: [
         GoRoute(path: '/', builder: (_, __) => const LandingScreen()),
         GoRoute(path: '/start/:role', builder: (_, __) => const SizedBox.shrink()),
+        GoRoute(path: '/switch/patient', builder: (_, __) => const _PatientAccountSwitch()),
         GoRoute(path: '/login', builder: (_, __) => const PhoneScreen()),
         GoRoute(path: '/otp', builder: (_, st) => OtpScreen(phone: st.uri.queryParameters['phone'] ?? '')),
         GoRoute(path: '/staff', builder: (_, __) => const StaffLoginScreen()),
@@ -96,3 +105,41 @@ GoRouter buildRouter(AppSession s) => GoRouter(
         GoRoute(path: '/admin', builder: (_, __) => const AdminShell()),
       ],
     );
+
+class _PatientAccountSwitch extends StatelessWidget {
+  const _PatientAccountSwitch();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Patient booking')),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.switch_account_rounded, size: 64),
+                const SizedBox(height: 20),
+                const Text('This phone number is registered as a physiotherapist.',
+                    textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                const Text('To book a home visit, sign out and continue with a different phone number registered as a patient.',
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('Sign out and continue'),
+                  onPressed: () async {
+                    final session = SessionScope.of(context);
+                    session.wantsDoctor = false;
+                    await session.signOut();
+                    if (context.mounted) context.go('/login');
+                  },
+                ),
+                TextButton(onPressed: () => context.go('/doctor'), child: const Text('Back to physio portal')),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
