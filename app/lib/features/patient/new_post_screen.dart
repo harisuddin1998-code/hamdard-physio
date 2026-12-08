@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/location.dart';
+import '../../widgets/pakistan_location_picker.dart';
 
 /// Short pain & budget form.
 class NewPostScreen extends StatefulWidget {
@@ -130,24 +131,43 @@ class _NewPostScreenState extends State<NewPostScreen> {
               // ── 3. Location ──
               _Section(n: 3, icon: Icons.place_rounded, title: ('Where', 'کہاں'), children: [
                 _label(T.city),
-                DropdownButtonFormField<City>(
-                  value: _city,
-                  hint: Text(bi(('Select city', 'شہر منتخب کریں'))),
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.location_city_rounded)),
-                  items: _cities.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(),
-                  onChanged: _pickCity,
+                FormField<City>(
+                  initialValue: _city,
                   validator: (v) => v == null ? bi(('Required', 'ضروری')) : null,
+                  builder: (field) => OutlinedButton.icon(
+                    icon: const Icon(Icons.location_city_rounded),
+                    label: Text(_city?.name ?? bi(('Search city or district', 'شہر یا ضلع تلاش کریں'))),
+                    onPressed: () async {
+                      final city = await pickPakistanCity(context, _cities);
+                      if (city == null) return;
+                      field.didChange(city);
+                      await _pickCity(city);
+                    },
+                  ),
                 ),
                 _label(T.area),
-                DropdownButtonFormField<Area>(
-                  value: _area,
-                  hint: Text(bi(('Select area', 'علاقہ منتخب کریں'))),
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.map_rounded)),
-                  items: _areas.map((a) => DropdownMenuItem(value: a, child: Text(a.name))).toList(),
-                  onChanged: (a) => setState(() => _area = a),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.map_rounded),
+                  label: Text(_area?.name ?? bi(('Search area or neighbourhood', 'علاقہ یا محلہ تلاش کریں'))),
+                  onPressed: _areas.isEmpty ? null : () async {
+                    final area = await pickPakistanArea(context, _areas);
+                    if (area != null) setState(() => _area = area);
+                  },
                 ),
                 const SizedBox(height: 10),
-                LocationButton(label: T.useMyLocation, value: _pos, onChanged: (p) => setState(() => _pos = p)),
+                LocationButton(label: T.useMyLocation, value: _pos, onChanged: (p) => setState(() => _pos = p),
+                  onLocationResolved: (suggestion) async {
+                    final cities = _cities.isEmpty ? await Repo.cities() : _cities;
+                    final city = cities.where((c) => c.name.toLowerCase() == suggestion.city.name.toLowerCase()).firstOrNull;
+                    if (city == null) return;
+                    await _pickCity(city);
+                    final area = _areas.where((a) => a.name.toLowerCase() == suggestion.area.name.toLowerCase()).firstOrNull;
+                    if (!mounted) return;
+                    setState(() {
+                      _area = area;
+                      if (suggestion.address?.isNotEmpty == true) _address.text = suggestion.address!;
+                    });
+                  }),
                 _label(T.address),
                 TextFormField(
                   controller: _address,

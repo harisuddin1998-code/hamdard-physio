@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/i18n.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
+import 'pakistan_location_picker.dart';
 
 /// City dropdown + multi-select area chips + travel-radius slider (doctor service area).
 class ServiceAreaPicker extends StatefulWidget {
@@ -42,38 +43,44 @@ class _ServiceAreaPickerState extends State<ServiceAreaPicker> {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        DropdownButtonFormField<int>(
-          value: widget.cityId,
-          decoration: InputDecoration(labelText: bi(T.city)),
-          items: _cities.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(),
-          validator: (v) => v == null ? 'Required' : null,
-          onChanged: (v) {
-            widget.onChanged(v, {}, widget.radiusKm);
+        FormField<int>(
+          initialValue: widget.cityId,
+          validator: (v) => v == null ? bi(('Required', 'ضروری')) : null,
+          builder: (field) => OutlinedButton.icon(
+            icon: const Icon(Icons.location_city_outlined),
+            label: Text(widget.cityId == null ? bi(T.city) : _cities.where((c) => c.id == widget.cityId).firstOrNull?.name ?? bi(T.city)),
+            onPressed: () async {
+            final city = await pickPakistanCity(context, _cities);
+            if (city == null) return;
+            field.didChange(city.id);
+            widget.onChanged(city.id, {}, widget.radiusKm);
             setState(() => _areas = []);
-            if (v != null) _loadAreas(v);
-          },
+            _loadAreas(city.id);
+          }),
         ),
         const SizedBox(height: 12),
         Text('${bi(('Areas you serve', 'آپ کے علاقے'))} *', style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         if (widget.cityId == null)
-          const Text('Select a city first')
-        else
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: _areas
-                .map((a) => FilterChip(
-                      label: Text(a.name),
-                      selected: widget.areaIds.contains(a.id),
-                      onSelected: (s) {
-                        final next = {...widget.areaIds};
-                        s ? next.add(a.id) : next.remove(a.id);
-                        widget.onChanged(widget.cityId, next, widget.radiusKm);
-                      },
-                    ))
-                .toList(),
+          Text(bi(('Select a city first', 'پہلے شہر منتخب کریں')))
+        else ...[
+          OutlinedButton.icon(
+            icon: const Icon(Icons.search),
+            label: Text(bi(('Search area to add', 'علاقہ تلاش کرکے شامل کریں'))),
+            onPressed: _areas.isEmpty ? null : () async {
+              final area = await pickPakistanArea(context, _areas.where((a) => !widget.areaIds.contains(a.id)).toList());
+              if (area != null) widget.onChanged(widget.cityId, {...widget.areaIds, area.id}, widget.radiusKm);
+            },
           ),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final area in _areas.where((a) => widget.areaIds.contains(a.id)))
+              InputChip(label: Text(area.name), onDeleted: () {
+                final next = {...widget.areaIds}..remove(area.id);
+                widget.onChanged(widget.cityId, next, widget.radiusKm);
+              }),
+          ]),
+        ],
         const SizedBox(height: 12),
         Text('${bi(('Travel radius', 'سفر کا دائرہ'))}: ${widget.radiusKm} km',
             style: const TextStyle(fontWeight: FontWeight.w600)),

@@ -15,7 +15,8 @@ wallet for the first session with each new patient. Repeat sessions have no plat
 ```
 docs/DESIGN.md               data model, state machine, API design (and how it maps to Supabase)
 supabase/migrations/         schema → business-logic RPCs → RLS → storage/realtime/cron
-supabase/seed.sql            cities + areas (Lahore, Karachi, Islamabad, Rawalpindi)
+supabase/seed.sql            starter city and area data
+supabase/migrations/*pakistan_locations.sql Pakistan city and locality catalogue
 supabase/tests/              end-to-end lifecycle test of the SQL (runs on PGlite, no Docker needed)
 app/                         Flutter app (patient, doctor and ops portals in one app, role-routed)
 ```
@@ -105,6 +106,8 @@ The root `Dockerfile` packs PostgreSQL, PostgREST, the gateway and the prebuilt 
 - **Optional env:** `PUBLIC_URL`, `HUMDARD_JWT_SECRET`, `HUMDARD_OTP`. `HUMDARD_OTP` is `123456` by default (demo OTP until an SMS provider is connected); set it to `random` for random codes.
 - **Rebuild the web app** after changing app code: `node local/hum.mjs build-deploy`.
 - **Android:** `node local/hum.mjs build-apk https://<your-domain>`.
+
+Location pickers search Pakistani cities, administrative districts attached to those city records, and mapped neighbourhoods. The bundled `pak_geodata` catalogue covers 136 cities and 3,953 mapped areas (79 major cities); it is not a complete list of every district, tehsil, village or union council. GPS matching uses the bundled offline area centroids; a street address is filled when the device geocoder can resolve one. `pak_geodata` is MIT licensed; attribution is included in the location seed migration.
 
 ## Going to production (hosted Supabase)
 1. Create a Supabase project, then run `supabase link` and `supabase db push`. Enable the **pg_cron** extension (Dashboard → Database → Extensions) before pushing.

@@ -89,7 +89,18 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
                   LocationButton(
                       label: ('Set base location', 'اپنی بنیادی لوکیشن سیٹ کریں'),
                       value: _base,
-                      onChanged: (p) => setState(() => _base = p)),
+                      onChanged: (p) => setState(() => _base = p),
+                      onLocationResolved: (suggestion) async {
+                        final cities = await Repo.cities();
+                        final city = cities.where((c) => c.name.toLowerCase() == suggestion.city.name.toLowerCase()).firstOrNull;
+                        if (city == null || !mounted) return;
+                        final areas = await Repo.areas(city.id);
+                        final area = areas.where((a) => a.name.toLowerCase() == suggestion.area.name.toLowerCase()).firstOrNull;
+                        setState(() {
+                          _cityId = city.id;
+                          _areaIds = area == null ? {} : {area.id};
+                        });
+                      }),
                   const SectionTitle(('Profile', 'پروفائل')),
                   Card(
                     child: Padding(

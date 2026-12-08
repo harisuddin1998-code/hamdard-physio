@@ -50,7 +50,11 @@ async function migrate() {
   await c.connect();
   try {
     const done = (await c.query(`select to_regclass('public.profiles') is not null as ok`)).rows[0].ok;
-    if (done) console.log('• Database already migrated');
+    if (done) {
+      console.log('• Database already migrated');
+      // Reference-data migrations are idempotent, so existing local databases can receive new locations too.
+      await c.query(fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261208000004_pakistan_locations.sql'), 'utf8'));
+    }
     else await applyMigrations(c);
     if (cfg.adminPassword) {
       // production: ops login comes from ADMIN_EMAIL / ADMIN_PASSWORD (env), re-applied on every start

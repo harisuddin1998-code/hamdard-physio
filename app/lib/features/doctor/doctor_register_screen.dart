@@ -226,7 +226,18 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
               LocationButton(
                   label: ('Set my base location (for radius)', 'میری بنیادی لوکیشن'),
                   value: _base,
-                  onChanged: (p) => setState(() => _base = p)),
+                  onChanged: (p) => setState(() => _base = p),
+                  onLocationResolved: (suggestion) async {
+                    final cities = await Repo.cities();
+                    final city = cities.where((c) => c.name.toLowerCase() == suggestion.city.name.toLowerCase()).firstOrNull;
+                    if (city == null || !mounted) return;
+                    final areas = await Repo.areas(city.id);
+                    final area = areas.where((a) => a.name.toLowerCase() == suggestion.area.name.toLowerCase()).firstOrNull;
+                    setState(() {
+                      _cityId = city.id;
+                      _areaIds = area == null ? {} : {area.id};
+                    });
+                  }),
               const SectionTitle(('Payout account', 'ادائیگی اکاؤنٹ')),
               SegmentedButton<String>(
                 segments: const [
