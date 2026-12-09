@@ -11,6 +11,8 @@ import path from 'node:path';
 import pg from 'pg';
 import { WebSocketServer } from 'ws';
 import { cfg, DEV_JWT_SECRET } from './config.mjs';
+import { waStart, waResume, waLogout, waStatus, waReady, waSend, waNotifySelf } from './whatsapp.mjs';
+import { createBackup, backupStatus, backupPath, markDownloaded, backupTick, isBackupName } from './backup.mjs';
 
 const db = new pg.Pool({ connectionString: cfg.dbUrl, max: 8 });
 const STORAGE_DIR = cfg.storageDir;
@@ -69,6 +71,44 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 // ───────────────────────── /auth/v1 ─────────────────────────
 const otps = new Map(); // phoneDigits -> {code, exp}
 
+// ── brute-force guard (survives restarts): 5 wrong codes → that number is locked for 6 hours ──
+const OTP_MAX_FAILS = 5, OTP_LOCK_MS = 6 * 3600_000;
+const clientIp = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+async function ensureGuardTable() {
+  await db.query(`create table if not exists auth.login_guard (
+    key text primary key, fails int not null default 0, locked_until timestamptz, updated_at timestamptz not null default now())`);
+}
+/** Minutes left on a lock, or 0. */
+async function lockedFor(key) {
+  const r = (await db.query('select locked_until from auth.login_guard where key = $1 and locked_until > now()', [key])).rows[0];
+  return r ? Math.max(1, Math.ceil((new Date(r.locked_until) - Date.now()) / 60_000)) : 0;
+}
+async function recordFail(key, max, lockMs) {
+  const fails = (await db.query(
+    `insert into auth.login_guard (key, fails) values ($1, 1)
+     on conflict (key) do update set updated_at = now(),
+       fails = case when auth.login_guard.updated_at < now() - interval '24 hours' then 1 else auth.login_guard.fails + 1 end
+     returning fails`, [key])).rows[0].fails;
+  if (fails >= max) {
+    await db.query(`update auth.login_guard set fails = 0, locked_until = now() + $2 * interval '1 millisecond' where key = $1`, [key, lockMs]);
+    return { locked: true, left: 0 };
+  }
+  return { locked: false, left: max - fails };
+}
+const clearGuard = (key) => db.query('delete from auth.login_guard where key = $1', [key]);
+const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+
+// Send limits protect the linked WhatsApp number from being banned: 1 code / 30 s and 5 / hour per phone, 20 / hour per IP.
+const sends = new Map();
+function throttle(key, minGapMs, maxPerHour) {
+  const now = Date.now(), a = (sends.get(key) || []).filter((t) => now - t < 3600_000);
+  if (a.length && now - a[a.length - 1] < minGapMs) return Math.ceil((minGapMs - (now - a[a.length - 1])) / 1000);
+  if (a.length >= maxPerHour) return Math.ceil((3600_000 - (now - a[0])) / 1000);
+  a.push(now); sends.set(key, a); return 0;
+}
+const OTP_TEXT = (code) =>
+  `*ہم-Dard · Hum-Dard*\nآپ کا تصدیقی کوڈ: *${code}*\nYour verification code: *${code}*\n\nیہ 5 منٹ میں ختم ہو جائے گا۔ کسی کو نہ بتائیں۔\nValid for 5 minutes. Never share it with anyone.`;
+
 function userJson(u) {
   const provider = u.phone ? 'phone' : 'email';
   const t = (u.created_at ?? new Date()).toISOString?.() ?? u.created_at;
@@ -106,20 +146,45 @@ async function handleAuth(req, res, url) {
     const { phone } = await readJson(req);
     const d = digits(phone);
     if (!/^92\d{10}$/.test(d)) return authError(res, 400, 'validation_failed', 'Invalid phone number');
-    const code = cfg.fixedOtp || String(crypto.randomInt(100000, 999999));
-    otps.set(d, { code, exp: Date.now() + 5 * 60_000, tries: 0 });
-    log(`📱 OTP for +${d}: ${code}`);
+    const mins = await lockedFor(`otp:${d}`);
+    if (mins) return authError(res, 429, 'otp_locked', `OTP_LOCKED:${mins}`);
+    if (cfg.otpMode === 'whatsapp') {
+      if (!waReady()) return authError(res, 503, 'otp_unavailable', 'OTP_UNAVAILABLE');
+      const wait = throttle(`p:${d}`, 30_000, 5) || throttle(`ip:${clientIp(req)}`, 0, 20);
+      if (wait) return authError(res, 429, 'over_sms_send_rate_limit', `OTP_WAIT:${wait}`);
+      const code = String(crypto.randomInt(100000, 1000000));
+      otps.set(d, { code, exp: Date.now() + 5 * 60_000 });
+      try { await waSend(d, OTP_TEXT(code)); } catch (e) {
+        otps.delete(d);
+        log(`📱 OTP to +${d} failed: ${e.message}`);
+        return e.message === 'NOT_ON_WHATSAPP'
+          ? authError(res, 400, 'not_on_whatsapp', 'NOT_ON_WHATSAPP')
+          : authError(res, 503, 'otp_unavailable', 'OTP_UNAVAILABLE');
+      }
+      log(`📱 OTP sent on WhatsApp to +${d}`);
+    } else {
+      const code = cfg.fixedOtp || String(crypto.randomInt(100000, 1000000));
+      otps.set(d, { code, exp: Date.now() + 5 * 60_000 });
+      log(`📱 OTP for +${d}: ${code}`);
+    }
     return send(res, 200, {});
   }
 
   if (req.method === 'POST' && p === '/verify') {
     const { phone, token } = await readJson(req);
     const d = digits(phone);
+    const key = `otp:${d}`, ipKey = `ipfail:${clientIp(req)}`;
+    const mins = (await lockedFor(key)) || (await lockedFor(ipKey));
+    if (mins) return authError(res, 429, 'otp_locked', `OTP_LOCKED:${mins}`);
     const o = otps.get(d);
-    if (!o || o.exp < Date.now() || ++o.tries > 5 || o.code !== String(token)) {
-      return authError(res, 403, 'otp_expired', 'Token has expired or is invalid');
+    if (!o || o.exp < Date.now() || !safeEq(o.code, token)) {
+      const r = await recordFail(key, OTP_MAX_FAILS, OTP_LOCK_MS);
+      await recordFail(ipKey, 30, 3600_000); // one address cannot lock out many numbers
+      if (r.locked) { otps.delete(d); log(`🔒 +${d} locked for 6h after ${OTP_MAX_FAILS} wrong codes`); return authError(res, 429, 'otp_locked', 'OTP_LOCKED:360'); }
+      return authError(res, 403, 'otp_expired', `OTP_INVALID:${r.left}`);
     }
     otps.delete(d);
+    await clearGuard(key);
     const { rows } = await db.query(
       `insert into auth.users (phone, last_sign_in_at) values ($1, now())
        on conflict (phone) do update set last_sign_in_at = now() returning *`, [d]);
@@ -131,11 +196,19 @@ async function handleAuth(req, res, url) {
     const grant = url.searchParams.get('grant_type');
     const body = await readJson(req);
     if (grant === 'password') {
+      const pwKey = `pw:${String(body.email ?? '').toLowerCase()}`;
+      const lockMin = await lockedFor(pwKey);
+      if (lockMin) return authError(res, 429, 'over_request_rate_limit', `LOGIN_LOCKED:${lockMin}`);
       const { rows } = await db.query(
         `update auth.users set last_sign_in_at = now()
           where email = lower($1) and encrypted_password = crypt($2, encrypted_password) returning *`,
         [body.email ?? '', body.password ?? '']);
-      if (!rows[0]) return authError(res, 400, 'invalid_credentials', 'Invalid login credentials');
+      if (!rows[0]) {
+        const r = await recordFail(pwKey, 8, 15 * 60_000); // staff: 8 wrong passwords → 15 minutes
+        if (r.locked) return authError(res, 429, 'over_request_rate_limit', 'LOGIN_LOCKED:15');
+        return authError(res, 400, 'invalid_credentials', 'Invalid login credentials');
+      }
+      await clearGuard(pwKey);
       log(`🔓 staff login ${rows[0].email}`);
       return send(res, 200, await sessionFor(rows[0]));
     }
@@ -163,6 +236,65 @@ async function handleAuth(req, res, url) {
     return send(res, 204);
   }
   return authError(res, 404, 'not_found', `Not supported locally: ${req.method} ${p}`);
+}
+
+// ───────────────────────── /admin/v1 (ops dashboard: WhatsApp link, backups, locked numbers) ─────────────────────────
+async function handleAdminApi(req, res, url) {
+  const p = url.pathname.replace('/admin/v1', '');
+  // Backup download: opened in a browser tab, so it carries a short-lived signed token instead of a header.
+  let m = p.match(/^\/backups\/dl\/([^/]+)$/);
+  if (m && req.method === 'GET') {
+    const name = decodeURIComponent(m[1]);
+    const c = verifyJwt(url.searchParams.get('token') || '');
+    const file = backupPath(name);
+    if (!c || c.backup !== name || !file || !fs.existsSync(file)) return send(res, 404, { message: 'Not found' });
+    markDownloaded(name);
+    log(`💾 backup downloaded: ${name}`);
+    res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${name}"`,
+      'Content-Length': fs.statSync(file).size, 'Cache-Control': 'no-store', ...CORS });
+    return fs.createReadStream(file).pipe(res);
+  }
+
+  const claims = userClaims(req);
+  if (!claims || !(await isAdmin(claims.sub))) return send(res, 403, { message: 'Admins only' });
+
+  if (req.method === 'GET' && p === '/status') {
+    const locks = (await db.query(
+      `select substr(key, 5) as phone, locked_until from auth.login_guard where key like 'otp:%' and locked_until > now() order by locked_until desc`)).rows;
+    const wa = waStatus();
+    return send(res, 200, { otp_mode: cfg.otpMode, whatsapp: wa.status === 'qr' ? wa : { ...wa, qr: null }, backups: backupStatus(), locks });
+  }
+  if (req.method === 'POST' && p === '/whatsapp/connect') {
+    await waStart();
+    for (let i = 0; i < 16 && ['off', 'connecting'].includes(waStatus().status); i++) await new Promise((r) => setTimeout(r, 500));
+    return send(res, 200, waStatus());
+  }
+  if (req.method === 'POST' && p === '/whatsapp/logout') { await waLogout(); return send(res, 200, waStatus()); }
+  if (req.method === 'POST' && p === '/whatsapp/test') {
+    const ok = await waNotifySelf('✅ Hum-Dard: WhatsApp is linked. Login codes will be sent from this number.\nواٹس ایپ منسلک ہو گیا — لاگ ان کوڈ اسی نمبر سے جائیں گے۔');
+    return send(res, ok ? 200 : 409, { ok });
+  }
+  if (req.method === 'POST' && p === '/backups') {
+    try {
+      const name = await createBackup();
+      await waNotifySelf(`💾 Hum-Dard: backup ${name} is ready — download it from Admin → Settings.`);
+      return send(res, 200, { name, ...backupStatus() });
+    } catch (e) { return send(res, e.message === 'BACKUP_RUNNING' ? 409 : 500, { message: e.message }); }
+  }
+  m = p.match(/^\/backups\/([^/]+)\/link$/);
+  if (m && req.method === 'POST') {
+    const name = decodeURIComponent(m[1]);
+    if (!isBackupName(name) || !fs.existsSync(backupPath(name))) return send(res, 404, { message: 'Not found' });
+    const token = signJwt({ backup: name, exp: Math.floor(Date.now() / 1000) + 120 });
+    return send(res, 200, { url: `/admin/v1/backups/dl/${encodeURIComponent(name)}?token=${token}` });
+  }
+  if (req.method === 'POST' && p === '/locks/unlock') {
+    const { phone } = await readJson(req);
+    await clearGuard(`otp:${digits(phone)}`);
+    log(`🔓 admin unlocked +${digits(phone)}`);
+    return send(res, 200, { ok: true });
+  }
+  return send(res, 404, { message: 'Not found' });
 }
 
 // ───────────────────────── /rest/v1 → PostgREST ─────────────────────────
@@ -385,6 +517,7 @@ export async function startGateway() {
       if (url.pathname.startsWith('/auth/v1')) return await handleAuth(req, res, url);
       if (url.pathname.startsWith('/rest/v1')) return proxyRest(req, res, url);
       if (url.pathname.startsWith('/storage/v1')) return await handleStorage(req, res, url);
+      if (url.pathname.startsWith('/admin/v1')) return await handleAdminApi(req, res, url);
       if (url.pathname === '/healthz') return send(res, 200, { ok: true });
       if (url.pathname.startsWith('/download/')) return serveDownload(req, res, url);
       if (cfg.singlePort && (req.method === 'GET' || req.method === 'HEAD')) return serveWeb(req, res);
@@ -404,6 +537,15 @@ export async function startGateway() {
     const web = http.createServer((req, res) => (req.url.startsWith('/download/')
       ? serveDownload(req, res, new URL(req.url, 'http://x')) : serveWeb(req, res)));
     await new Promise((ok) => web.listen(cfg.webPort, '0.0.0.0', ok));
+  }
+
+  await ensureGuardTable();
+  log(`🔑 OTP mode: ${cfg.otpMode}`);
+  waResume().catch(() => {}); // re-open the linked WhatsApp session (if the admin linked one)
+  if (cfg.autoBackup) {
+    const tick = () => backupTick(waNotifySelf).catch(() => {});
+    setTimeout(tick, 60_000);
+    setInterval(tick, 30 * 60_000);
   }
 
   await runJobs();

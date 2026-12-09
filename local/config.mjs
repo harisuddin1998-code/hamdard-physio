@@ -32,6 +32,14 @@ const DATA = e.HUMDARD_DATA_DIR || path.join(ROOT, 'local', '.data');
 const single = !!e.PORT;
 const gatewayPort = Number(e.PORT || 54321);
 
+function otpMode() {
+  const v = e.HUMDARD_OTP;
+  if (v === 'whatsapp') return 'whatsapp';
+  if (v === 'random') return 'random';
+  if (/^\d{6}$/.test(v || '')) return 'fixed';
+  return single ? 'whatsapp' : 'fixed';
+}
+
 export const DEV_JWT_SECRET = 'humdard-local-dev-jwt-secret-not-for-production-0001';
 
 export const cfg = {
@@ -53,8 +61,11 @@ export const cfg = {
   publicUrl: e.PUBLIC_URL || `http://localhost:${gatewayPort}`,
   // Signs user sessions. Local dev uses a fixed one; a server generates its own on first boot.
   jwtSecret: e.HUMDARD_JWT_SECRET || (single ? persistentSecret(DATA, 'jwt-secret', 48) : DEV_JWT_SECRET),
-  // Demo OTP: every phone gets this code (until an SMS provider is wired). HUMDARD_OTP=random → random codes, logged.
-  fixedOtp: e.HUMDARD_OTP === 'random' ? null : (e.HUMDARD_OTP || '123456'),
+  // How login codes are delivered. Server: 'whatsapp' = random code sent from the WhatsApp number the admin linked
+  // (Admin → Settings). Local dev: a fixed demo code (123456). Override with HUMDARD_OTP=whatsapp | random | <6 digits>.
+  otpMode: otpMode(),
+  get fixedOtp() { return /^\d{6}$/.test(e.HUMDARD_OTP || '') ? e.HUMDARD_OTP : (otpMode() === 'fixed' ? '123456' : null); },
+  autoBackup: single || e.AUTO_BACKUP === '1',
   adminEmail: e.ADMIN_EMAIL || 'admin@humdard.local',
   // Ops password: env, else generated on a server's first boot (read it: cat <data>/admin-password.txt).
   adminPassword: e.ADMIN_PASSWORD || (single ? persistentSecret(DATA, 'admin-password.txt', 12) : null),

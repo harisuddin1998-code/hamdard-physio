@@ -3,6 +3,7 @@
 //   node flow.mjs      → screenshots in e2e/shots/
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { launch, openAs, makePng, sleep } from './lib.mjs';
 
@@ -332,7 +333,7 @@ try {
   await patient2.tap('Submit', { exact: true, wait: 2500 });
   check(await statusOf(appt2.id) === 'DISPUTED', 'patient report → DISPUTED');
   await admin.reload();
-  await admin.tap('Open disputes', { wait: 1500 }); // overview tile → Disputes tab
+  await admin.tap('Disputed sessions', { wait: 1500 }); // overview tile → Disputes tab
   await admin.waitFor('Resolve: refund doctor');
   await admin.shot('dispute-queue');
   await admin.tap('Resolve: refund doctor', { wait: 1200 });
@@ -342,6 +343,30 @@ try {
   check(await statusOf(appt2.id) === 'REFUNDED', 'admin refund → REFUNDED');
   check(w.a === start - 1000 && w.h === 0, 'Rs. 350 returned to doctor wallet');
 
+
+  // ───────────── 9. Login protection, WhatsApp link and backups (admin Settings) ─────────────
+  step('Settings tab: WhatsApp link, login lock, backup');
+  await admin.tap('Settings', { exact: true, wait: 2000 });
+  check(await admin.has('WhatsApp login codes', 4000), 'admin Settings shows the WhatsApp link card');
+  check(await admin.has('Link WhatsApp', 1500), 'admin can start linking a WhatsApp number');
+  const GW = 'http://localhost:54321', KEY = fs.readFileSync(fileURLToPath(new URL('../local/.data/anon-key.txt', import.meta.url)), 'utf8').trim();
+  const verify = async (code) => (await fetch(GW + '/auth/v1/verify', { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({ phone: '+923009990001', token: code, type: 'sms' }) })).json();
+  const tries = [];
+  for (let i = 0; i < 6; i++) tries.push((await verify('000000')).msg);
+  check(tries[0] === 'OTP_INVALID:4' && tries[3] === 'OTP_INVALID:1', 'wrong codes count down (4, 3, 2, 1 tries left)');
+  check(tries[4] === 'OTP_LOCKED:360' && tries[5] === 'OTP_LOCKED:360', '5th wrong code locks the number for 6 hours');
+  const lockedReq = await (await fetch(GW + '/auth/v1/otp', { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ phone: '+923009990001' }) })).json();
+  check(lockedReq.msg === 'OTP_LOCKED:360', 'a locked number cannot request a new code either');
+  await admin.reload();
+  await admin.tap('Settings', { exact: true, wait: 2000 });
+  check(await admin.has('923009990001', 4000), 'admin sees the locked number');
+  await admin.tap('Unlock', { exact: true, wait: 1500 });
+  check(!(await admin.has('923009990001', 2500)), 'admin can unlock it');
+  await admin.tap('Create backup now', { wait: 8000 });
+  check(await admin.has('humdard-', 4000) && await admin.has('Download pending', 2000), 'backup created and flagged as waiting to be downloaded');
+  const bad = await fetch(GW + '/admin/v1/status', { headers: { authorization: 'Bearer ' + KEY } });
+  check(bad.status === 403, 'backup / WhatsApp API is admin-only');
   await admin.tap('Overview', { exact: true, wait: 1500 });
   await admin.shot('overview-after');
 

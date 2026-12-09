@@ -9,6 +9,7 @@ import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 import 'admin_appt_card.dart';
 import 'admin_queues.dart';
+import 'admin_settings.dart';
 
 class AdminShell extends StatelessWidget {
   const AdminShell({super.key});
@@ -19,7 +20,8 @@ class AdminShell extends StatelessWidget {
     'Top-ups',
     'Call queue',
     'Live sessions',
-    'Disputes & flags'
+    'Disputes & flags',
+    'Settings'
   ];
 
   @override
@@ -54,7 +56,12 @@ class AdminShell extends StatelessWidget {
                 tabAlignment: TabAlignment.start,
                 tabs: [for (final t in _tabs) Tab(text: t)]),
           ),
-          body: TabBarView(children: [
+          body: Column(children: [
+            Builder(
+                builder: (context) => OpsAlerts(
+                    openSettings: () => DefaultTabController.of(context).animateTo(_tabs.length - 1))),
+            Expanded(
+                child: TabBarView(children: [
             const _Overview(),
             const DoctorQueue(),
             const TopupQueue(),
@@ -81,6 +88,8 @@ class AdminShell extends StatelessWidget {
               },
               empty: ('No open disputes or flags', 'کوئی تنازعہ نہیں'),
             ),
+            const AdminSettings(),
+          ])),
           ]),
         ),
       );

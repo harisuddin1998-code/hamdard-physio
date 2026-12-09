@@ -48,7 +48,7 @@ class _OtpScreenState extends State<OtpScreen> {
             ),
             const SizedBox(height: 6),
             Text.rich(TextSpan(style: const TextStyle(color: AppColors.muted), children: [
-              TextSpan(text: tr('Sent to ', 'کوڈ اس نمبر پر بھیجا گیا: ')),
+              TextSpan(text: tr('Code sent on WhatsApp to ', 'کوڈ واٹس ایپ پر اس نمبر پر بھیجا گیا: ')),
               TextSpan(text: '\u200E${widget.phone}', style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
             ])),
             const SizedBox(height: 28),

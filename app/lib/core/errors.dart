@@ -36,10 +36,34 @@ const _messages = <String, Bi>{
   'WALLET_NEGATIVE': ('Wallet cannot go below zero.', 'والٹ منفی نہیں ہو سکتا۔'),
 };
 
+/// The server sends short codes like OTP_LOCKED:360 (minutes) so the message can follow the app language.
+String _authText(String m) {
+  final parts = m.split(':');
+  final n = parts.length > 1 ? int.tryParse(parts[1]) : null;
+  switch (parts[0]) {
+    case 'OTP_INVALID':
+      return tr('Wrong code. ${n ?? 0} tries left before this number is locked for 6 hours.',
+          'کوڈ غلط ہے۔ ${n ?? 0} کوششیں باقی ہیں، پھر یہ نمبر 6 گھنٹے کے لیے بند ہو جائے گا۔');
+    case 'OTP_LOCKED':
+      final h = ((n ?? 360) / 60).ceil();
+      return tr('Too many wrong codes. This number is locked for about $h hour(s). Call the helpline if you need help.',
+          'کئی بار غلط کوڈ لگایا گیا۔ یہ نمبر تقریباً $h گھنٹے کے لیے بند ہے۔ مدد کے لیے ہیلپ لائن پر کال کریں۔');
+    case 'OTP_WAIT':
+      return tr('Please wait ${n ?? 30} seconds before asking for another code.', 'نیا کوڈ مانگنے سے پہلے ${n ?? 30} سیکنڈ انتظار کریں۔');
+    case 'OTP_UNAVAILABLE':
+      return tr('We could not send the code right now. Please try again in a few minutes.', 'ابھی کوڈ نہیں بھیجا جا سکا۔ چند منٹ بعد دوبارہ کوشش کریں۔');
+    case 'NOT_ON_WHATSAPP':
+      return tr('This number is not on WhatsApp. Login codes are sent on WhatsApp.', 'یہ نمبر واٹس ایپ پر نہیں ہے۔ لاگ ان کوڈ واٹس ایپ پر بھیجا جاتا ہے۔');
+    case 'LOGIN_LOCKED':
+      return tr('Too many wrong passwords. Try again in ${n ?? 15} minutes.', 'کئی بار غلط پاس ورڈ۔ ${n ?? 15} منٹ بعد کوشش کریں۔');
+  }
+  return m;
+}
+
 String errorText(Object e) {
   String? code;
   if (e is PostgrestException) code = e.message;
-  if (e is AuthException) return e.message;
+  if (e is AuthException) return _authText(e.message);
   if (code != null && _messages.containsKey(code)) return bi(_messages[code]!);
   if (code != null) return code;
   return '${tr('Something went wrong', 'کچھ غلط ہو گیا')}\n$e';
