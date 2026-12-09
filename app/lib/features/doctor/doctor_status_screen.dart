@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,7 +19,7 @@ class DoctorStatusScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(bi(T.appName)),
-        actions: [TextButton(onPressed: session.signOut, child: Text(bi(('Log out', 'لاگ آؤٹ'))))],
+        actions: [IconButton(tooltip: bi(('Delete account', 'اکاؤنٹ حذف کریں')), icon: const Icon(Icons.person_remove_outlined), onPressed: () => launchUrl(Uri.parse('https://humdard.originssolutions.com/delete-account.html'))), TextButton(onPressed: session.signOut, child: Text(bi(('Log out', 'لاگ آؤٹ'))))],
       ),
       body: Narrow(
         child: AsyncList<Map<String, dynamic>?>(

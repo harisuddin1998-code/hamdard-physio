@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -166,11 +167,13 @@ class _Header extends StatelessWidget {
                   session.wantsDoctor = true;
                   context.go('/doctor/register');
                 }
+                if (v == 'delete') await launchUrl(Uri.parse('https://humdard.originssolutions.com/delete-account.html'));
                 if (v == 'logout') await session.signOut();
               },
               itemBuilder: (_) => [
                 PopupMenuItem(value: 'help', child: Text(bi(('Help', 'مدد')))),
                 PopupMenuItem(value: 'doctor', child: Text(bi(('Register as physiotherapist', 'بطور فزیوتھراپسٹ رجسٹر کریں')))),
+                PopupMenuItem(value: 'delete', child: Text(bi(('Delete account', 'اکاؤنٹ حذف کریں')))),
                 PopupMenuItem(value: 'logout', child: Text(bi(('Log out', 'لاگ آؤٹ')))),
               ],
             ),

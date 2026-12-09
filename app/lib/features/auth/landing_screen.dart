@@ -72,6 +72,7 @@ class LandingScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(child: Text('Hum-Dard', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
                 const LangToggle(),
+                IconButton(tooltip: bi(('Privacy and terms', 'رازداری اور شرائط')), icon: const Icon(Icons.policy_outlined), onPressed: () => launchUrl(Uri.parse('https://humdard.originssolutions.com/privacy.html'))),
               ]),
               const SizedBox(height: 36),
               LayoutBuilder(builder: (context, constraints) {

@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/i18n.dart';
@@ -59,7 +60,7 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(bi(('Settings', 'ترتیبات')))),
+        appBar: AppBar(actions: [IconButton(tooltip: bi(('Delete account', 'اکاؤنٹ حذف کریں')), icon: const Icon(Icons.person_remove_outlined), onPressed: () => launchUrl(Uri.parse('https://humdard.originssolutions.com/delete-account.html')))], title: Text(bi(('Settings', 'ترتیبات')))),
         body: _p == null
             ? const Center(child: CircularProgressIndicator())
             : Narrow(
