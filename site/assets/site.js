@@ -55,7 +55,7 @@
     if (CONTACT.whatsapp) rows.push(`<a href="https://wa.me/${CONTACT.whatsapp}" target="_blank" rel="noopener">${icon('i-phone')}WhatsApp</a>`);
     if (CONTACT.email) rows.push(`<a href="mailto:${CONTACT.email}">${icon('i-help')}<span dir="ltr">${CONTACT.email}</span></a>`);
     if (!rows.length) rows.push(`<span>${icon('i-help')}${ur ? 'کوئی مسئلہ؟ ایپ پوچھے تو «ابھی نہیں» یا «مسئلہ رپورٹ کریں» دبائیں — ہماری ٹیم آپ کو کال کرے گی۔' : 'A problem with a visit? Tap “Not yet” or “Report issue” when the app asks — our team will call you.'}</span>`);
-    rows.push(`<span>${icon('i-pin')}${ur ? 'لاہور · کراچی · اسلام آباد · راولپنڈی' : 'Lahore · Karachi · Islamabad · Rawalpindi'}</span>`);
+    rows.push(`<span>${icon('i-pin')}${ur ? 'پاکستان کے 136 شہر' : '136 cities across Pakistan'}</span>`);
     box.innerHTML = rows.join('');
   }
 
