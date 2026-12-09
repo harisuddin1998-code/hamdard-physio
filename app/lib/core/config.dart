@@ -14,7 +14,7 @@ class AppConfig {
   static const topupAccountTitle = String.fromEnvironment('TOPUP_ACCOUNT_TITLE', defaultValue: 'Hum-Dard Health');
 
   /// Ops helpline shown to patients (build with --dart-define=HELPLINE=...). Hidden when empty.
-  static const helpline = String.fromEnvironment('HELPLINE');
+  static const helpline = String.fromEnvironment('HELPLINE', defaultValue: '+92 336 3635930');
 
   static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 }

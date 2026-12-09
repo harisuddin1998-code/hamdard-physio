@@ -42,12 +42,10 @@ async function ensurePost(phoneNo, { name, tag, condition, area, budget }) {
   await u.fill('e.g. Ayesha Khan', name);
   await u.tap(tag);
   await u.fill('e.g. Lower back pain', condition);
-  await u.scrollTo('Select city');
-  await u.tap('Select city', { wait: 1000 });
-  await u.tap('Lahore', { exact: true, wait: 1500 });
-  await u.scrollTo('Select area');
-  await u.tap('Select area', { wait: 1000 });
-  await u.tap(area, { exact: true, wait: 1000 });
+  await u.scrollTo('Search city or district');
+  await u.pick('Search city or district', 'Lahore', 'District: Lahore');
+  await u.scrollTo('Search area or neighbourhood');
+  await u.pick('Search area or neighbourhood', area, area, { resultOpts: { role: 'button', exact: true } });
   await u.scrollTo('e.g. House 12');
   await u.fill('e.g. House 12', 'House 9, Street 3');
   await u.scrollTo('Submit');

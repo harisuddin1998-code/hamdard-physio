@@ -4,7 +4,7 @@
 
   /** Contact details shown in the footer. Empty values are hidden. */
   const CONTACT = {
-    phone: '',      // e.g. '+92 300 1234567'
+    phone: '+92 336 3635930',
     whatsapp: '',   // e.g. '923001234567' (digits only)
     email: '',      // e.g. 'help@humdard.pk'
   };

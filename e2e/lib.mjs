@@ -110,6 +110,14 @@ export class Driver {
     throw new Error(`[${this.who}] could not scroll to "${text}"`);
   }
 
+  /** Searchable city/area pickers: open it, type the query, tap the matching result row. */
+  async pick(opener, query, result = query, { openerOpts = {}, resultOpts = {} } = {}) {
+    await this.tap(opener, { wait: 1200, ...openerOpts });
+    await this.type(query);
+    await sleep(600);
+    await this.tap(result, { wait: 1500, ...resultOpts });
+  }
+
   async type(text) { await this.page.keyboard.type(text, { delay: 15 }); await sleep(300); }
 
   /** Tap a field (by its label/hint/nearby text) then type. */
