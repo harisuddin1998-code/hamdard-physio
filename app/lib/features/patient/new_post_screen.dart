@@ -9,6 +9,7 @@ import '../../data/models.dart';
 import '../../data/repo.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/doc_picker.dart';
 import '../../widgets/ui.dart';
 import '../../widgets/location.dart';
 import '../../widgets/pakistan_location_picker.dart';
@@ -40,10 +41,33 @@ class _NewPostScreenState extends State<NewPostScreen> {
   LatLng? _pos;
   bool _busy = false;
 
+  // Safety details: gender + CNIC are asked once and reused; medical history is optional.
+  static const _genders = [
+    ('MALE', ('Male', 'مرد')),
+    ('FEMALE', ('Female', 'خاتون')),
+    ('OTHER', ('Other', 'دیگر')),
+  ];
+  String? _gender;
+  final _cnic = TextEditingController();
+  PickedDoc? _cnicPhoto;
+  Map<String, dynamic>? _identity; // already on file (gender + last 4 digits)
+  bool _changeId = false;
+  bool _hasMedical = false;
+  final _medical = TextEditingController();
+
+  bool get _needsCnic => _identity == null || _changeId;
+
   @override
   void initState() {
     super.initState();
     Repo.cities().then((c) => setState(() => _cities = c));
+    Repo.myIdentity().then((id) {
+      if (!mounted) return;
+      setState(() {
+        _identity = id;
+        _gender ??= id?['gender'] as String?;
+      });
+    }).catchError((_) {});
   }
 
   Future<void> _pickCity(City? c) async {
@@ -64,15 +88,30 @@ class _NewPostScreenState extends State<NewPostScreen> {
       showOk(context, bi(('Choose your area or use current location', 'اپنا علاقہ منتخب کریں یا موجودہ لوکیشن استعمال کریں')));
       return;
     }
+    if (_gender == null) {
+      showOk(context, bi(('Please select your gender', 'اپنی جنس منتخب کریں')));
+      return;
+    }
+    if (_needsCnic && _cnicPhoto == null) {
+      showOk(context, bi(('Please upload a photo of your CNIC', 'اپنے شناختی کارڈ کی تصویر اپ لوڈ کریں')));
+      return;
+    }
     setState(() => _busy = true);
     final ok = await guarded(context, () async {
+      final cnicPath = _needsCnic && _cnicPhoto != null
+          ? await Repo.upload('patient-ids', 'cnic', _cnicPhoto!.bytes, _cnicPhoto!.ext)
+          : null;
       await Repo.createPost(
+        gender: _gender,
+        cnicNumber: _needsCnic ? _cnic.text : null,
+        cnicPath: cnicPath,
+        medicalHistory: _hasMedical ? _medical.text.trim() : null,
         name: _name.text.trim(),
         cityId: _city!.id,
         areaId: _area?.id,
         lat: _pos?.lat,
         lng: _pos?.lng,
-        address: _address.text.trim().isEmpty ? null : _address.text.trim(),
+        address: _address.text.trim(),
         condition: _condition.text.trim(),
         conditionTag: _tag,
         slot: _slot,
@@ -104,6 +143,61 @@ class _NewPostScreenState extends State<NewPostScreen> {
                   decoration: InputDecoration(hintText: tr('e.g. Ayesha Khan', 'مثلاً عائشہ خان'), prefixIcon: Icon(Icons.badge_outlined)),
                   validator: (v) => (v ?? '').trim().length < 2 ? bi(('Required', 'ضروری')) : null,
                 ),
+                _label(('Gender *', 'جنس *')),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final g in _genders)
+                    ChoiceChip(
+                      label: Text(bi(g.$2)),
+                      selected: _gender == g.$1,
+                      onSelected: (_) => setState(() => _gender = g.$1),
+                    ),
+                ]),
+                _label(('CNIC (for safety) *', 'شناختی کارڈ (سب کی حفاظت کے لیے) *')),
+                if (!_needsCnic)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(14)),
+                    child: Row(children: [
+                      const Icon(Icons.verified_user_rounded, color: AppColors.primary, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(tr('CNIC on file · ending \u200E${_identity!['cnic_last4']}',
+                            'شناختی کارڈ محفوظ ہے · آخری ہندسے \u200E${_identity!['cnic_last4']}')),
+                      ),
+                      TextButton(onPressed: () => setState(() => _changeId = true), child: Text(bi(('Change', 'تبدیل')))),
+                    ]),
+                  )
+                else ...[
+                  TextFormField(
+                    controller: _cnic,
+                    keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
+                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9-]')), LengthLimitingTextInputFormatter(15)],
+                    decoration: const InputDecoration(hintText: '35202-1234567-1', prefixIcon: Icon(Icons.credit_card_rounded)),
+                    validator: (v) => (v ?? '').replaceAll(RegExp(r'[^0-9]'), '').length != 13
+                        ? bi(('Enter the 13-digit CNIC number', 'شناختی کارڈ کا 13 ہندسوں کا نمبر لکھیں'))
+                        : null,
+                  ),
+                  const SizedBox(height: 10),
+                  DocPickerTile(
+                    label: ('CNIC photo (front)', 'شناختی کارڈ کی تصویر (سامنے)'),
+                    value: _cnicPhoto,
+                    onChanged: (d) => setState(() => _cnicPhoto = d),
+                    allowPdf: false,
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Icon(Icons.lock_rounded, size: 14, color: AppColors.muted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      bi(('Your CNIC is seen only by our verification team. Physiotherapists never see it.',
+                          'آپ کا شناختی کارڈ صرف ہماری تصدیقی ٹیم دیکھتی ہے۔ فزیوتھراپسٹ اسے نہیں دیکھتے۔')),
+                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                    ),
+                  ),
+                ]),
               ]),
               // ── 2. Pain ──
               _Section(n: 2, icon: Icons.healing_rounded, title: ('Your pain', 'آپ کا درد'), children: [
@@ -127,6 +221,27 @@ class _NewPostScreenState extends State<NewPostScreen> {
                   decoration: InputDecoration(hintText: tr('e.g. Lower back pain for 2 weeks, hard to bend', 'مثلاً دو ہفتوں سے کمر میں درد، جھکنے میں مشکل')),
                   validator: (v) => (v ?? '').trim().length < 5 ? bi(('Please describe briefly', 'مختصراً بیان کریں')) : null,
                 ),
+                const SizedBox(height: 4),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _hasMedical,
+                  onChanged: (v) => setState(() => _hasMedical = v ?? false),
+                  title: Text(bi(('I have a medical condition or history the physio should know about',
+                      'مجھے کوئی بیماری یا میڈیکل ہسٹری ہے جو فزیو کو معلوم ہونی چاہیے'))),
+                  subtitle: Text(bi(('Optional — leave unchecked if you have none', 'اختیاری — کچھ نہ ہو تو خالی چھوڑ دیں'))),
+                ),
+                if (_hasMedical)
+                  TextFormField(
+                    controller: _medical,
+                    maxLines: 3,
+                    maxLength: 1000,
+                    decoration: InputDecoration(
+                      hintText: tr('e.g. Diabetes, high blood pressure, heart patient, fracture surgery in 2024, allergies',
+                          'مثلاً شوگر، بلڈ پریشر، دل کا مریض، 2024 میں فریکچر کا آپریشن، الرجی')),
+                    validator: (v) => (v ?? '').trim().length < 3
+                        ? bi(('Please describe it briefly', 'مختصراً بیان کریں')) : null,
+                  ),
               ]),
               // ── 3. Location ──
               _Section(n: 3, icon: Icons.place_rounded, title: ('Where', 'کہاں'), children: [
@@ -173,6 +288,8 @@ class _NewPostScreenState extends State<NewPostScreen> {
                   controller: _address,
                   maxLines: 2,
                   decoration: InputDecoration(hintText: tr('e.g. House 12, Street 4, Block K', 'مثلاً مکان 12، گلی 4، بلاک K')),
+                  validator: (v) => (v ?? '').trim().length < 8
+                      ? bi(('Please enter your full home address', 'اپنا مکمل گھر کا پتہ لکھیں')) : null,
                 ),
                 const SizedBox(height: 6),
                 Row(children: [

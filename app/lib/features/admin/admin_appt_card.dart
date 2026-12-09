@@ -8,6 +8,7 @@ import '../../data/repo.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
+import 'admin_queues.dart' show openPrivateFile;
 
 /// One appointment as Ops sees it: both parties' contacts, details to verify, flags, dispute, and the
 /// actions valid for its current status (call confirm, settle, refund, resolve dispute/flags).
@@ -80,6 +81,20 @@ class AdminApptCard extends StatelessWidget {
           ]),
           const Divider(height: 20),
           _party('Patient', a.patientName, a.patientPhone, context),
+          if (a.identity != null) ...[
+            InfoRow(Icons.badge_outlined,
+                'CNIC ${a.identity!['cnic_number']}  ·  ${a.identity!['gender']}   — verify on the confirmation call'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: const Text('Patient CNIC photo'),
+                onPressed: () => openPrivateFile(context, 'patient-ids', a.identity!['cnic_front_path'] as String?),
+              ),
+            ),
+          ] else if (a.patientGender != null)
+            InfoRow(Icons.person_outline, a.patientGender!),
+          if (a.medicalHistory != null) InfoRow(Icons.medical_information_outlined, 'Medical history: ${a.medicalHistory}'),
           _party('Doctor', a.doctorName, a.doctorPhone, context),
           const SizedBox(height: 6),
           InfoRow(Icons.event, whenText(a.scheduledAt)),

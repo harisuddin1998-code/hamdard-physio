@@ -186,7 +186,7 @@ function proxyRest(req, res, url) {
 }
 
 // ───────────────────────── /storage/v1 ─────────────────────────
-const BUCKETS = new Set(['doctor-docs', 'topup-proofs']);
+const BUCKETS = new Set(['doctor-docs', 'topup-proofs', 'patient-ids']);
 const MIME = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 const safePath = (bucket, name) => {
   const full = path.resolve(STORAGE_DIR, bucket, name);

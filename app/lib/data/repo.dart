@@ -66,6 +66,10 @@ class Repo {
     required String slot,
     DateTime? preferredDate,
     required int offeredRate,
+    String? gender,
+    String? cnicNumber,
+    String? cnicPath,
+    String? medicalHistory,
   }) async =>
       await sb.rpc('create_post', params: {
         'p_patient_name': name,
@@ -79,7 +83,17 @@ class Repo {
         'p_preferred_slot': slot,
         'p_preferred_date': preferredDate?.toIso8601String().substring(0, 10),
         'p_offered_rate': offeredRate,
+        'p_gender': gender,
+        'p_cnic_number': cnicNumber,
+        'p_cnic_path': cnicPath,
+        'p_medical_history': medicalHistory,
       }) as int;
+
+  /// Gender and last 4 digits of the CNIC the patient already gave (null if none yet).
+  static Future<Map<String, dynamic>?> myIdentity() async {
+    final r = await sb.rpc('my_identity');
+    return r == null ? null : Map<String, dynamic>.from(r as Map);
+  }
 
   static Future<List<Map<String, dynamic>>> myPosts() => sb
       .from('patient_posts')

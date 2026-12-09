@@ -310,7 +310,11 @@ class _PatientCard extends StatelessWidget {
             if (a.isActive) CallButton(a.patientPhone),
           ]),
           const Divider(height: 24),
+          if (a.patientGender != null)
+            InfoRow(Icons.person_rounded, bi(const {'MALE': ('Male', 'مرد'), 'FEMALE': ('Female', 'خاتون'), 'OTHER': ('Other', 'دیگر')}[a.patientGender] ?? ('', ''))),
           if (a.condition != null) InfoRow(Icons.healing_rounded, a.condition!),
+          if (a.medicalHistory != null)
+            InfoRow(Icons.medical_information_rounded, '${tr('Medical history', 'میڈیکل ہسٹری')}: ${a.medicalHistory!}'),
           if (a.location.isNotEmpty) InfoRow(Icons.place_rounded, a.location),
           if (a.post?['address_note'] != null) InfoRow(Icons.home_rounded, a.post!['address_note'] as String),
           if (a.post != null)

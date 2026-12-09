@@ -422,6 +422,8 @@ class _AcceptSheet extends StatelessWidget {
   }
 }
 
+const _genderLabels = const {'MALE': ('Male', 'مرد'), 'FEMALE': ('Female', 'خاتون'), 'OTHER': ('Other', 'دیگر')};
+
 class _LeadCard extends StatelessWidget {
   const _LeadCard(this.l, {required this.onAccept, this.isNew = false});
   final Lead l;
@@ -469,7 +471,10 @@ class _LeadCard extends StatelessWidget {
             Text(l.condition, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, height: 1.4)),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              Pill(l.firstName, icon: Icons.person_rounded, color: AppColors.ink),
+              Pill(
+                  '${l.firstName}${l.gender != null ? ' · ${bi(_genderLabels[l.gender] ?? ('', ''))}' : ''}',
+                  icon: Icons.person_rounded,
+                  color: AppColors.ink),
               Pill(
                   '${l.area ?? tr('Pinned location', 'منتخب لوکیشن')}${l.distanceKm != null ? ' · ${l.distanceKm!.toStringAsFixed(1)} ${tr('km', 'کلومیٹر')}' : ''}',
                   icon: Icons.place_rounded,
@@ -479,6 +484,26 @@ class _LeadCard extends StatelessWidget {
                   icon: Icons.schedule_rounded,
                   color: AppColors.violet),
             ]),
+            if (l.medicalHistory != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(14)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Icon(Icons.medical_information_rounded, color: AppColors.accent, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(tr('Medical history', 'میڈیکل ہسٹری'),
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.accent)),
+                      const SizedBox(height: 2),
+                      Text(l.medicalHistory!, style: const TextStyle(fontSize: 14, height: 1.4)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ],
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),

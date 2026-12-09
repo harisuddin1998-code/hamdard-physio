@@ -34,14 +34,22 @@ async function login(d, role, phoneNo) {
   await sleep(3000);
 }
 
-async function ensurePost(phoneNo, { name, tag, condition, area, budget }) {
+async function ensurePost(phoneNo, { name, tag, condition, area, budget, gender = 'Female', cnic = '3520333333333', medical }) {
   if (await q1(`select 1 from patient_posts where condition_text = $1`, [condition])) return;
   const u = await openAs(b, `site-${phoneNo.slice(-4)}`);
   await login(u, 'I need a physiotherapist', phoneNo);
   await u.tap('Post your need', { wait: 1200 });
   await u.fill('e.g. Ayesha Khan', name);
+  await u.tap(gender, { exact: true });
+  await u.fill('35202-1234567-1', cnic);
+  await u.scrollTo('CNIC photo (front)');
+  await u.upload('CNIC photo (front)', path.resolve('fixtures', 'cnic_front.png'));
   await u.tap(tag);
   await u.fill('e.g. Lower back pain', condition);
+  if (medical) {
+    await u.tap('I have a medical condition', { wait: 800 });
+    await u.fill('e.g. Diabetes', medical);
+  }
   await u.scrollTo('Search city or district');
   await u.pick('Search city or district', 'Lahore', 'District: Lahore');
   await u.scrollTo('Search area or neighbourhood');
@@ -66,7 +74,7 @@ try {
   await ensurePost('03003333333', { name: 'Fatima Noor', tag: 'Back / neck pain', condition: 'Lower back pain for 3 weeks, desk job',
     area: 'Gulberg III', budget: '2500' });
   await ensurePost('03004444444', { name: 'Rashid Mehmood', tag: 'Knee / joint pain', condition: 'Knee pain while climbing stairs',
-    area: 'DHA Phase 5', budget: '2000' });
+    area: 'DHA Phase 5', budget: '2000', gender: 'Male', cnic: '3520444444444', medical: 'High blood pressure, on daily medication' });
 
   // Doctor: lead feed
   const d = await openAs(b, 'site-doctor');

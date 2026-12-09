@@ -52,8 +52,10 @@ async function migrate() {
     const done = (await c.query(`select to_regclass('public.profiles') is not null as ok`)).rows[0].ok;
     if (done) {
       console.log('• Database already migrated');
-      // Reference-data migrations are idempotent, so existing local databases can receive new locations too.
-      await c.query(fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261208000004_pakistan_locations.sql'), 'utf8'));
+      // These migrations are idempotent, so existing databases (local and live) receive them on every start.
+      for (const f of ['20261208000004_pakistan_locations.sql', '20261209000005_patient_safety.sql']) {
+        await c.query(fs.readFileSync(path.join(ROOT, 'supabase/migrations', f), 'utf8'));
+      }
     }
     else await applyMigrations(c);
     if (cfg.adminPassword) {

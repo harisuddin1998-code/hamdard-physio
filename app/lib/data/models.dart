@@ -50,6 +50,10 @@ class Appt {
 
   String get patientName => (patient['name'] as String?) ?? 'Patient';
   String? get patientPhone => patient['phone'] as String?;
+  String? get patientGender => patient['gender'] as String?;
+  String? get medicalHistory => post?['medical_history'] as String?;
+  /// CNIC details; only present when the viewer is ops.
+  Map<String, dynamic>? get identity => raw['identity'] == null ? null : _map(raw['identity']);
   String get doctorName => (doctor['name'] as String?) ?? 'Physiotherapist';
   String? get doctorPhone => doctor['phone'] as String?;
   String? get condition => post?['condition_text'] as String?;
@@ -69,6 +73,8 @@ class Lead {
   String? get area => raw['area_name'] as String?;
   String get condition => raw['condition_text'] as String;
   String? get conditionTag => raw['condition_tag'] as String?;
+  String? get gender => raw['patient_gender'] as String?;
+  String? get medicalHistory => raw['medical_history'] as String?;
   String get slot => raw['preferred_slot'] as String;
   DateTime? get preferredDate => parseDt(raw['preferred_date']);
   int get offeredRate => raw['offered_rate'] as int;

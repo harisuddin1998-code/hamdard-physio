@@ -46,11 +46,19 @@ async function phoneLogin(d, roleButton, phone) {
   await sleep(2500);
 }
 
-async function postNeed(p, { name, tag, condition, area, budget }) {
+async function postNeed(p, { name, tag, condition, area, budget, gender, cnic, medical }) {
   await p.tap('Post your need', { wait: 1200 });
   await p.fill('e.g. Ayesha Khan', name);
+  await p.tap(gender, { exact: true });
+  await p.fill('35202-1234567-1', cnic);
+  await p.scrollTo('CNIC photo (front)');
+  await p.upload('CNIC photo (front)', IMG.front);
   await p.tap(tag);
   await p.fill('e.g. Lower back pain', condition);
+  if (medical) {
+    await p.tap('I have a medical condition', { wait: 800 });
+    await p.fill('e.g. Diabetes', medical);
+  }
   await p.scrollTo('Search city or district');
   await p.pick('Search city or district', 'Lahore', 'District: Lahore');
   await p.scrollTo('Search area or neighbourhood');
@@ -176,10 +184,14 @@ try {
   await patient.waitFor('Post your need');
   await patient.shot('home-empty');
   await postNeed(patient, { name: 'Ali Khan', tag: 'Knee / joint pain', condition: 'Knee pain after ACL surgery, need rehab',
-    area: 'DHA Phase 5', budget: 3000 });
+    area: 'DHA Phase 5', budget: 3000, gender: 'Male', cnic: '3520111111111', medical: 'Diabetes and high blood pressure' });
   await patient.waitFor('Finding a physiotherapist');
   await patient.shot('request-posted');
   check((await q1(`select offered_rate::int r from patient_posts order by id desc limit 1`)).r === 3000, 'post saved with Rs. 3,000 budget');
+  const saved = await q1(`select p.patient_gender g, p.medical_history m, i.cnic_number n, i.cnic_front_path path
+                           from patient_posts p join patient_identity i on i.user_id = p.patient_id order by p.id desc limit 1`);
+  check(saved.g === 'MALE' && saved.n === '3520111111111' && saved.path.includes('/') && saved.m === 'Diabetes and high blood pressure',
+    'gender, CNIC number + photo and medical history saved');
 
   // ───────────── 5. Doctor accepts the lead ─────────────
   step('Doctor sees the lead, accepts it — fee goes on HOLD');
@@ -188,6 +200,9 @@ try {
   await doctor.waitFor('Knee pain after ACL');
   await doctor.shot('lead-feed');
   check(!(await doctor.has('3001111111', 500)), 'feed hides patient phone before acceptance');
+  check((await doctor.has('Diabetes and high blood pressure', 1500)) && (await doctor.has('Male', 800)),
+    'feed shows gender + medical history to the doctor');
+  check(!(await doctor.has('3520111111111', 500)) && !(await doctor.has('35202', 300)), 'feed never shows the CNIC');
   await doctor.tap('Accept lead', { wait: 1200 });
   await doctor.shot('accept-confirm');
   await doctor.tap('Accept', { exact: true, wait: 3000 });
@@ -195,6 +210,9 @@ try {
   check(w.a === start - 1000 && w.h === 1000, 'Rs. 1,000 moved to HOLD');
   await doctor.shot('appointment-form');
   await doctorSchedulesVisit(doctor);
+  await doctor.page.mouse.move(206, 450);
+  await doctor.page.mouse.wheel({ deltaY: -3000 }); // the page is longer now (gender, medical history) — back to the top banner
+  await sleep(500);
   await doctor.waitFor('Awaiting ops confirmation');
   await doctor.shot('awaiting-call');
   const appt = await q1(`select id, status::text status from appointments order by id desc limit 1`);
@@ -205,6 +223,8 @@ try {
   await admin.reload();
   await admin.tap('Call queue', { exact: true, wait: 1500 });
   await admin.waitFor('Mark Call Confirmed');
+  check(await admin.has('CNIC 3520111111111', 2500), 'ops sees the patient CNIC number on the call queue');
+  check(await admin.has('Patient CNIC photo', 800), 'ops can open the CNIC photo');
   await admin.shot('call-queue');
   await admin.tap('Mark Call Confirmed', { wait: 2000 });
   check(await statusOf(appt.id) === 'CALL_CONFIRMED', 'CALL_CONFIRMED');
@@ -253,13 +273,39 @@ try {
   check(rep.session_number === 2 && rep.fee === 0, 'session #2 booked with no platform fee');
   check((await wallet()).a === start - 1000, 'wallet untouched by repeat booking');
 
+  // ───────────── 9b. Server-side safety rules ─────────────
+  step('Server rejects incomplete patient requests; doctors cannot read CNIC data');
+  const pat = await q1(`select id from profiles where phone = '923001111111'`);
+  const area = await q1(`select a.id, a.city_id from areas a join cities c on c.id = a.city_id where c.name = 'Lahore' and a.name = 'DHA Phase 5'`);
+  const asUser = async (uid, sql, params = []) => {
+    await db.query('begin');
+    try {
+      await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid, role: 'authenticated' })]);
+      await db.query('set local role authenticated');
+      return { rows: (await db.query(sql, params)).rows };
+    } catch (e) { return { err: e.message }; } finally { await db.query('rollback'); }
+  };
+  const noAddress = await asUser(pat.id, `select public.create_post('Ali Khan', $1, $2, null, null, 'House 1', 'Knee pain test', 'KNEE', 'EVENING', null, 2000, 'MALE', null, null, null)`, [area.city_id, area.id]);
+  check(noAddress.err === 'ADDRESS_REQUIRED', 'home address is mandatory (too short → rejected)');
+  const doc = await q1(`select user_id from doctor_profiles limit 1`);
+  const noGender = await asUser(pat.id, `select public.create_post('Ali Khan', $1, $2, null, null, 'House 45, Street 7, Block K', 'Knee pain test', 'KNEE', 'EVENING', null, 2000, 'ROBOT', null, null, null)`, [area.city_id, area.id]);
+  check(noGender.err === 'GENDER_REQUIRED', 'invalid gender rejected');
+  const badCnic = await asUser(pat.id, `select public.create_post('Ali Khan', $1, $2, null, null, 'House 45, Street 7, Block K', 'Knee pain test', 'KNEE', 'EVENING', null, 2000, 'MALE', '12345', null, null)`, [area.city_id, area.id]);
+  check(badCnic.err === 'CNIC_INVALID', 'CNIC must be 13 digits');
+  const foreign = await asUser(pat.id, `select public.create_post('Ali Khan', $1, $2, null, null, 'House 45, Street 7, Block K', 'Knee pain test', 'KNEE', 'EVENING', null, 2000, 'MALE', '3520111111111', 'someone-else/cnic.png', null)`, [area.city_id, area.id]);
+  check(foreign.err === 'INVALID_FILE', "another user's file path is rejected");
+  const seen = await asUser(doc.user_id, `select count(*)::int n from public.patient_identity`);
+  check(seen.rows?.[0]?.n === 0, 'a doctor cannot read patient CNIC data (row-level security)');
+  const myId = await asUser(pat.id, `select public.my_identity() j`);
+  check(myId.rows?.[0]?.j?.cnic_last4 === '1111' && !JSON.stringify(myId.rows[0].j).includes('3520111111111'), 'patient sees only the last 4 CNIC digits');
+
   // ───────────── 10. Dispute → refund ─────────────
   step('Second patient reports an issue → ops refunds the doctor');
   patient2 = await openAs(browser, 'patient2');
   await phoneLogin(patient2, 'I need a physiotherapist', '03002222222');
   await patient2.waitFor('Post your need');
   await postNeed(patient2, { name: 'Bilal Raza', tag: 'Back / neck pain', condition: 'Lower back pain, sitting job',
-    area: 'Gulberg III', budget: 1200 });
+    area: 'Gulberg III', budget: 1200, gender: 'Female', cnic: '3520222222222' });
   await doctor.reload();
   await doctor.tap('Leads', { wait: 1500 }); // tab label may carry a new-lead count badge
   await doctor.waitFor('Lower back pain, sitting job');

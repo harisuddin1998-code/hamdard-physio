@@ -27,6 +27,12 @@ const _messages = <String, Bi>{
   'NOT_YOUR_PATIENT': ('You can only book repeat sessions with your own patients.', 'صرف اپنے مریضوں کے ساتھ دوبارہ سیشن بک کریں۔'),
   'CANNOT_CANCEL': ('This request can no longer be cancelled.', 'یہ درخواست اب منسوخ نہیں ہو سکتی۔'),
   'NOT_PENDING': ('Already reviewed.', 'پہلے ہی جائزہ لیا جا چکا ہے۔'),
+  'ADDRESS_REQUIRED': ('Please enter your full home address.', 'اپنا مکمل گھر کا پتہ لکھیں۔'),
+  'GENDER_REQUIRED': ('Please select your gender.', 'اپنی جنس منتخب کریں۔'),
+  'CNIC_INVALID': ('Enter a valid 13-digit CNIC number.', 'شناختی کارڈ کا درست 13 ہندسوں کا نمبر لکھیں۔'),
+  'CNIC_PHOTO_REQUIRED': ('Please upload a photo of your CNIC.', 'اپنے شناختی کارڈ کی تصویر اپ لوڈ کریں۔'),
+  'INVALID_FILE': ('Invalid file. Please upload again.', 'غلط فائل۔ دوبارہ اپ لوڈ کریں۔'),
+  'MEDICAL_TOO_LONG': ('Medical history must be under 1,000 characters.', 'میڈیکل ہسٹری 1,000 حروف سے کم ہو۔'),
   'WALLET_NEGATIVE': ('Wallet cannot go below zero.', 'والٹ منفی نہیں ہو سکتا۔'),
 };
 
