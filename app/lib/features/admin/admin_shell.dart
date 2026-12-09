@@ -69,7 +69,7 @@ class _ApptQueue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Narrow(
-        maxWidth: 900,
+      maxWidth: 1180,
         child: AsyncList<List<Appt>>(
           load: load,
           empty: EmptyState(Icons.inbox_outlined, empty),
@@ -91,7 +91,7 @@ class _Overview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Narrow(
-        maxWidth: 960,
+        maxWidth: 1440,
         child: AsyncList<Map<String, dynamic>>(
           load: Repo.adminStats,
           builder: (context, s, _) {
@@ -130,15 +130,41 @@ class _Overview extends StatelessWidget {
             Widget grid(List<Widget> children) => GridView.extent(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  maxCrossAxisExtent: 230,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 1.5,
+                  maxCrossAxisExtent: 300,
+                  mainAxisSpacing: 16,
+                  crossAxisSpacing: 16,
+                  childAspectRatio: 1.72,
                   children: children,
                 );
 
-            return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-              const SectionTitle(('Needs action', 'فوری کام')),
+            return ListView(padding: const EdgeInsets.fromLTRB(24, 24, 24, 40), children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(28, 25, 28, 25),
+                decoration: BoxDecoration(gradient: AppColors.nightGradient, borderRadius: BorderRadius.circular(28), boxShadow: AppColors.softShadow(1.25)),
+                child: LayoutBuilder(builder: (context, constraints) => Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF5EEAD4), shape: BoxShape.circle)),
+                      const SizedBox(width: 8),
+                      Text('OPERATIONS CENTER', style: TextStyle(color: Colors.white.withValues(alpha: .72), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
+                    ]),
+                    const SizedBox(height: 10),
+                    Text('Good work starts with a clear view.', style: TextStyle(color: Colors.white, fontSize: constraints.maxWidth < 600 ? 22 : 29, fontWeight: FontWeight.w800, letterSpacing: -.7)),
+                    const SizedBox(height: 6),
+                    Text('Monitor care, keep requests moving, and take action where it matters.', style: TextStyle(color: Colors.white.withValues(alpha: .72), fontSize: 14)),
+                  ])),
+                  if (constraints.maxWidth > 560) ...[
+                    const SizedBox(width: 20),
+                    Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .09), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: .12))),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('LIVE NOW', style: TextStyle(color: Colors.white.withValues(alpha: .66), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+                        const SizedBox(height: 5),
+                        Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.monitor_heart_outlined, color: Color(0xFF5EEAD4), size: 19), const SizedBox(width: 8), Text('${s['live_sessions'] ?? 0} active sessions', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))]),
+                      ])),
+                  ],
+                ])),
+              ),
+              const SectionTitle(('Needs attention', 'فوری کام')),
               grid([
                 tile('Doctors to verify', s['pending_doctors'], Icons.badge_rounded, AppColors.info, alert: true, tab: 1),
                 tile('Top-ups to approve', s['pending_topups'], Icons.account_balance_wallet_rounded, AppColors.warning,
@@ -147,7 +173,7 @@ class _Overview extends StatelessWidget {
                 tile('Open disputes', s['open_disputes'], Icons.gavel_rounded, AppColors.danger, alert: true, tab: 5),
                 tile('Open flags', s['open_flags'], Icons.flag_rounded, AppColors.accent, alert: true, tab: 5),
               ]),
-              const SectionTitle(('Today', 'آج')),
+              const SectionTitle(('Today at a glance', 'آج')),
               grid([
                 tile('Live sessions', s['live_sessions'], Icons.directions_walk_rounded, AppColors.primary, tab: 4),
                 tile('Posts today', s['posts_today'], Icons.campaign_rounded, AppColors.violet),
