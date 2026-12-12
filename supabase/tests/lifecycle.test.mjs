@@ -91,7 +91,7 @@ await expectErr(docA, `select create_post('x',1,1,null,null,null,'back pain','x'
 console.log('\n4. Lead feed filtering');
 let feedA = await as(docA, `select * from get_lead_feed()`);
 ok(feedA.some(r => r.post_id == post1), 'doctor A (Lahore, DHA5) sees post');
-ok(feedA[0].patient_first_name === 'Ali' && !('contact_phone' in feedA[0]), 'feed masks surname and phone');
+ok(feedA[0].patient_first_name === 'Ali' && !('contact_phone' in feedA[0]) && !('medical_history' in feedA[0]), 'feed masks surname, phone and medical history');
 ok((await as(docB, `select * from get_lead_feed()`)).length === 0, 'doctor B (Karachi) does not see it');
 await as(admin, `select admin_review_doctor($1, true)`, [docC]);
 ok((await as(docC, `select * from get_lead_feed()`)).length === 0, 'doctor C (Gulberg, ~6km, radius 5, Rs.0 wallet) does not see it');

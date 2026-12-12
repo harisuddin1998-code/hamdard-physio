@@ -1,4 +1,3 @@
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/i18n.dart';
@@ -60,7 +59,7 @@ class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(actions: [IconButton(tooltip: bi(('Delete account', 'اکاؤنٹ حذف کریں')), icon: const Icon(Icons.person_remove_outlined), onPressed: () => launchUrl(Uri.parse('https://humdard.originssolutions.com/delete-account.html')))], title: Text(bi(('Settings', 'ترتیبات')))),
+        appBar: AppBar(actions: [IconButton(tooltip: bi(('Delete account', 'اکاؤنٹ حذف کریں')), icon: const Icon(Icons.person_remove_outlined), onPressed: () async { final yes = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(bi(('Request account deletion?', 'اکاؤنٹ حذف کرنے کی درخواست؟'))), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(bi(('Cancel', 'منسوخ')))), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(bi(('Request', 'درخواست'))))])); if (yes == true && context.mounted) { await Repo.requestAccountDeletion(); if (context.mounted) showOk(context, bi(('Deletion request submitted.', 'حذف کرنے کی درخواست جمع ہوگئی۔'))); } })], title: Text(bi(('Settings', 'ترتیبات')))),
         body: _p == null
             ? const Center(child: CircularProgressIndicator())
             : Narrow(

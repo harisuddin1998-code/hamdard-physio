@@ -65,9 +65,24 @@ export const cfg = {
   // (Admin → Settings). Local dev: a fixed demo code (123456). Override with HUMDARD_OTP=whatsapp | random | <6 digits>.
   otpMode: otpMode(),
   get fixedOtp() { return /^\d{6}$/.test(e.HUMDARD_OTP || '') ? e.HUMDARD_OTP : (otpMode() === 'fixed' ? '123456' : null); },
+  otpFallbackUrl: e.HUMDARD_OTP_FALLBACK_URL || '',
+  otpFallbackSecret: e.HUMDARD_OTP_FALLBACK_SECRET || '',
+  backupKey: e.HUMDARD_BACKUP_KEY || '',
   autoBackup: single || e.AUTO_BACKUP === '1',
   adminEmail: e.ADMIN_EMAIL || 'admin@humdard.local',
   // Ops password: env, else generated on a server's first boot (read it: cat <data>/admin-password.txt).
   adminPassword: e.ADMIN_PASSWORD || (single ? persistentSecret(DATA, 'admin-password.txt', 12) : null),
   jobIntervalMs: 60_000,
 };
+
+/** Production is deliberately fail-closed. Local/demo credentials and fixed OTPs are never accepted in single-port mode. */
+export function validateProductionConfig() {
+  if (!cfg.singlePort) return;
+  const failures = [];
+  if (!/^https:\/\//i.test(cfg.publicUrl)) failures.push('PUBLIC_URL must use HTTPS');
+  if (!e.ADMIN_EMAIL || e.ADMIN_EMAIL.endsWith('.local')) failures.push('ADMIN_EMAIL must be explicitly configured');
+  if (e.HUMDARD_OTP !== 'whatsapp') failures.push('HUMDARD_OTP must be whatsapp in production');
+  if (cfg.otpFallbackUrl && !cfg.otpFallbackSecret) failures.push('HUMDARD_OTP_FALLBACK_SECRET is required with HUMDARD_OTP_FALLBACK_URL');
+  if (!/^[A-Za-z0-9+/=_-]{43,}$/.test(cfg.backupKey)) failures.push('HUMDARD_BACKUP_KEY must be a 32-byte base64 key');
+  if (failures.length) throw new Error(`Production configuration rejected: ${failures.join('; ')}`);
+}

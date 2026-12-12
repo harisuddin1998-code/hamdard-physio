@@ -10,8 +10,8 @@ class AppConfig {
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
   /// Platform's Easypaisa/JazzCash account doctors send top-ups to (shown on the top-up screen).
-  static const topupAccountNo = String.fromEnvironment('TOPUP_ACCOUNT_NO', defaultValue: '0300-0000000');
-  static const topupAccountTitle = String.fromEnvironment('TOPUP_ACCOUNT_TITLE', defaultValue: 'Hum-Dard Health');
+  static const topupAccountNo = String.fromEnvironment('TOPUP_ACCOUNT_NO');
+  static const topupAccountTitle = String.fromEnvironment('TOPUP_ACCOUNT_TITLE');
 
   /// Ops helpline shown to patients (build with --dart-define=HELPLINE=...). Hidden when empty.
   static const helpline = String.fromEnvironment('HELPLINE', defaultValue: '+92 336 3635930');

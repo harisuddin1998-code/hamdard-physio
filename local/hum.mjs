@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import pg from 'pg';
-import { cfg, ROOT } from './config.mjs';
+import { cfg, ROOT, validateProductionConfig } from './config.mjs';
 import { PUBLIC_ANON_KEY, startGateway } from './gateway.mjs';
 
 const exe = (n) => path.join(cfg.pgBin, process.platform === 'win32' ? `${n}.exe` : n);
@@ -53,7 +53,7 @@ async function migrate() {
     if (done) {
       console.log('• Database already migrated');
       // These migrations are idempotent, so existing databases (local and live) receive them on every start.
-      for (const f of ['20261208000004_pakistan_locations.sql', '20261209000005_patient_safety.sql']) {
+      for (const f of ['20261208000004_pakistan_locations.sql', '20261209000005_patient_safety.sql', '20261212000006_phase0_security.sql']) {
         await c.query(fs.readFileSync(path.join(ROOT, 'supabase/migrations', f), 'utf8'));
       }
     }
@@ -101,6 +101,7 @@ function waitHttp(port, tries = 60) {
 }
 
 async function start() {
+  validateProductionConfig();
   await startPostgres();
   await migrate();
 

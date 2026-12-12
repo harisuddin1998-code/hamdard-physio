@@ -12,6 +12,7 @@ import pg from 'pg';
 import { WebSocketServer } from 'ws';
 import { cfg, DEV_JWT_SECRET } from './config.mjs';
 import { waStart, waResume, waLogout, waStatus, waReady, waSend, waNotifySelf } from './whatsapp.mjs';
+import { sendOtpFallback } from './otp_delivery.mjs';
 import { createBackup, backupStatus, backupPath, markDownloaded, backupTick, isBackupName } from './backup.mjs';
 
 const db = new pg.Pool({ connectionString: cfg.dbUrl, max: 8 });
@@ -154,18 +155,22 @@ async function handleAuth(req, res, url) {
       if (wait) return authError(res, 429, 'over_sms_send_rate_limit', `OTP_WAIT:${wait}`);
       const code = String(crypto.randomInt(100000, 1000000));
       otps.set(d, { code, exp: Date.now() + 5 * 60_000 });
-      try { await waSend(d, OTP_TEXT(code)); } catch (e) {
-        otps.delete(d);
-        log(`📱 OTP to +${d} failed: ${e.message}`);
-        return e.message === 'NOT_ON_WHATSAPP'
-          ? authError(res, 400, 'not_on_whatsapp', 'NOT_ON_WHATSAPP')
-          : authError(res, 503, 'otp_unavailable', 'OTP_UNAVAILABLE');
+      try { await waSend(d, OTP_TEXT(code)); }
+      catch (e) {
+        try { await sendOtpFallback(d, code); }
+        catch (fallbackError) {
+          otps.delete(d);
+          log(`📱 OTP delivery failed (${e.message}; fallback ${fallbackError.message})`);
+          return e.message === 'NOT_ON_WHATSAPP'
+            ? authError(res, 400, 'not_on_whatsapp', 'NOT_ON_WHATSAPP')
+            : authError(res, 503, 'otp_unavailable', 'OTP_UNAVAILABLE');
+        }
       }
       log(`📱 OTP sent on WhatsApp to +${d}`);
     } else {
       const code = cfg.fixedOtp || String(crypto.randomInt(100000, 1000000));
       otps.set(d, { code, exp: Date.now() + 5 * 60_000 });
-      log(`📱 OTP for +${d}: ${code}`);
+      if (!cfg.singlePort) log(`📱 OTP for +${d}: ${code}`);
     }
     return send(res, 200, {});
   }

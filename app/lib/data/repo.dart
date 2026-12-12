@@ -53,6 +53,32 @@ class Repo {
   static Future<String> signedUrl(String bucket, String path) =>
       sb.storage.from(bucket).createSignedUrl(path, 600);
 
+  static Future<void> auditAdminAction(String action, {String? targetType, String? targetId, Map<String, dynamic>? metadata}) =>
+      sb.rpc('audit_admin_action', params: {
+        'p_action': action,
+        'p_target_type': targetType,
+        'p_target_id': targetId,
+        'p_metadata': metadata ?? <String, dynamic>{},
+      });
+
+  static Future<int> requestAccountDeletion([String? reason]) async {
+    final value = await sb.rpc('request_account_deletion', params: {'p_reason': reason});
+    return (value as num).toInt();
+  }
+
+  static Future<List<dynamic>> adminDeletionQueue() async {
+    final value = await sb.rpc('admin_deletion_queue');
+    return (value as List<dynamic>);
+  }
+
+  static Future<void> adminProcessDeletion(int requestId, String decision, {String? note, String? retentionReason}) =>
+      sb.rpc('admin_process_deletion', params: {
+        'p_request_id': requestId,
+        'p_decision': decision,
+        'p_note': note,
+        'p_retention_reason': retentionReason,
+      });
+
   // ───────── Patient ─────────
   static Future<int> createPost({
     required String name,

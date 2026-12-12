@@ -2,6 +2,7 @@
 // Kept in <data>/backups (last 7). A backup on the same disk does not protect against losing the server, so the
 // admin dashboard (and WhatsApp) nags until the newest backup has been downloaded to another machine.
 import { spawn } from 'node:child_process';
+import { createCipheriv, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cfg } from './config.mjs';
@@ -9,7 +10,7 @@ import { cfg } from './config.mjs';
 const DIR = path.join(cfg.dataPath, 'backups');
 const STATE = path.join(DIR, 'state.json');
 const KEEP = 7;
-const NAME = /^humdard-\d{8}-\d{6}\.tar\.gz$/;
+const NAME = /^humdard-\d{8}-\d{6}\.tar\.gz(?:\.enc)?$/;
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), '💾', ...a);
 fs.mkdirSync(DIR, { recursive: true });
 
@@ -54,8 +55,12 @@ export async function createBackup() {
   busy = true;
   const d = new Date();
   const p = (n) => String(n).padStart(2, '0');
-  const name = `humdard-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.tar.gz`;
+  const encrypted = !!cfg.backupKey;
+  if (cfg.singlePort && !encrypted) throw new Error('BACKUP_ENCRYPTION_KEY_REQUIRED');
+  const name = `humdard-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.tar.gz${encrypted ? '.enc' : ''}`;
   const dump = path.join(cfg.dataPath, 'db-dump.sql');
+  const archiveName = name.replace(/\.enc$/, '');
+  const archiveTmp = path.join(DIR, `${archiveName}.part`);
   const tmp = path.join(DIR, `${name}.part`);
   try {
     log('creating', name);
@@ -63,7 +68,22 @@ export async function createBackup() {
     // Paths are relative to the data dir: GNU tar on Windows would read "C:\" as a remote host.
     const files = ['db-dump.sql', ...(fs.existsSync(cfg.storageDir) ? [path.relative(cfg.dataPath, cfg.storageDir)] : [])];
     const fwd = (f) => f.split(path.sep).join('/');
-    await run('tar', ['-czf', fwd(path.relative(cfg.dataPath, tmp)), ...files.map(fwd)], { cwd: cfg.dataPath });
+    await run('tar', ['-czf', fwd(path.relative(cfg.dataPath, archiveTmp)), ...files.map(fwd)], { cwd: cfg.dataPath });
+    if (encrypted) {
+      const key = Buffer.from(cfg.backupKey, 'base64');
+      if (key.length !== 32) throw new Error('BACKUP_ENCRYPTION_KEY_INVALID');
+      const iv = randomBytes(12);
+      const cipher = createCipheriv('aes-256-gcm', key, iv);
+      const input = fs.createReadStream(archiveTmp);
+      const output = fs.createWriteStream(tmp);
+      await new Promise((resolve, reject) => {
+        output.on('finish', resolve); output.on('error', reject); input.on('error', reject);
+        output.write(Buffer.concat([Buffer.from('HDBK1'), iv]));
+        input.pipe(cipher).pipe(output, { end: false });
+        cipher.on('end', () => { output.write(cipher.getAuthTag()); output.end(); });
+      });
+      fs.unlinkSync(archiveTmp);
+    } else fs.renameSync(archiveTmp, tmp);
     fs.renameSync(tmp, path.join(DIR, name));
     for (const old of listBackups().slice(KEEP)) { try { fs.unlinkSync(path.join(DIR, old.name)); } catch {} }
     log('done', name, `${(fs.statSync(path.join(DIR, name)).size / 1e6).toFixed(1)} MB`);

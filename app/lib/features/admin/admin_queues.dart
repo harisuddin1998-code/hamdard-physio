@@ -9,6 +9,7 @@ import '../../widgets/common.dart';
 Future<void> openPrivateFile(BuildContext context, String bucket, String? path) async {
   if (path == null) return;
   try {
+    await Repo.auditAdminAction('SENSITIVE_FILE_VIEW', targetType: bucket, targetId: path);
     final url = await Repo.signedUrl(bucket, path);
     await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   } catch (e) {

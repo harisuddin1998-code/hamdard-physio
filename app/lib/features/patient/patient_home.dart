@@ -1,4 +1,3 @@
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -167,7 +166,14 @@ class _Header extends StatelessWidget {
                   session.wantsDoctor = true;
                   context.go('/doctor/register');
                 }
-                if (v == 'delete') await launchUrl(Uri.parse('https://humdard.originssolutions.com/delete-account.html'));
+                if (v == 'delete') {
+                  final yes = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+                    title: Text(bi(('Request account deletion?', 'اکاؤنٹ حذف کرنے کی درخواست؟'))),
+                    content: Text(bi(('Your request will be reviewed by privacy operations.', 'آپ کی درخواست پرائیویسی ٹیم دیکھے گی۔'))),
+                    actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(bi(('Cancel', 'منسوخ')))), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(bi(('Request', 'درخواست'))))],
+                  ));
+                  if (yes == true) { await Repo.requestAccountDeletion(); if (context.mounted) showOk(context, bi(('Deletion request submitted.', 'حذف کرنے کی درخواست جمع ہوگئی۔'))); }
+                }
                 if (v == 'logout') await session.signOut();
               },
               itemBuilder: (_) => [

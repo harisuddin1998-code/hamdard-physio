@@ -1,8 +1,8 @@
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/i18n.dart';
+import '../../core/errors.dart';
 import '../../data/repo.dart';
 import '../../data/session.dart';
 import '../../core/theme.dart';
@@ -19,7 +19,7 @@ class DoctorStatusScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(bi(T.appName)),
-        actions: [IconButton(tooltip: bi(('Delete account', 'اکاؤنٹ حذف کریں')), icon: const Icon(Icons.person_remove_outlined), onPressed: () => launchUrl(Uri.parse('https://humdard.originssolutions.com/delete-account.html'))), TextButton(onPressed: session.signOut, child: Text(bi(('Log out', 'لاگ آؤٹ'))))],
+        actions: [IconButton(tooltip: bi(('Delete account', 'اکاؤنٹ حذف کریں')), icon: const Icon(Icons.person_remove_outlined), onPressed: () async { final yes = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(bi(('Request account deletion?', 'اکاؤنٹ حذف کرنے کی درخواست؟'))), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(bi(('Cancel', 'منسوخ')))), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(bi(('Request', 'درخواست'))))])); if (yes == true) { await Repo.requestAccountDeletion(); if (context.mounted) showOk(context, bi(('Deletion request submitted.', 'حذف کرنے کی درخواست جمع ہوگئی۔'))); } }), TextButton(onPressed: session.signOut, child: Text(bi(('Log out', 'لاگ آؤٹ'))))],
       ),
       body: Narrow(
         child: AsyncList<Map<String, dynamic>?>(
