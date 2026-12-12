@@ -212,6 +212,53 @@ class Repo {
   static Future<List<Map<String, dynamic>>> myTopups() =>
       sb.from('topup_requests').select().eq('doctor_id', uid).order('created_at', ascending: false).limit(20);
 
+  static Future<List<Map<String, dynamic>>> professionalCategories() async =>
+      List<Map<String, dynamic>>.from(await sb.from('professional_categories').select().eq('is_enabled', true).order('name'));
+
+  static Future<List<Map<String, dynamic>>> serviceCatalogue(int categoryId) async =>
+      List<Map<String, dynamic>>.from(await sb.from('service_catalogue').select().eq('category_id', categoryId).eq('is_enabled', true).order('name'));
+
+  static Future<int> createSpecialtyPost({
+    required String patientName,
+    required int categoryId,
+    required int serviceId,
+    required String appointmentType,
+    required String consultationMode,
+    required int cityId,
+    int? areaId,
+    double? lat,
+    double? lng,
+    required String address,
+    required String condition,
+    String? conditionTag,
+    required String preferredSlot,
+    DateTime? preferredDate,
+    required int offeredRate,
+    bool familyMemberConsent = false,
+    required bool emergencyScreened,
+  }) async {
+    final value = await sb.rpc('create_specialty_post', params: {
+      'p_patient_name': patientName,
+      'p_category_id': categoryId,
+      'p_service_id': serviceId,
+      'p_appointment_type': appointmentType,
+      'p_consultation_mode': consultationMode,
+      'p_city_id': cityId,
+      'p_area_id': areaId,
+      'p_lat': lat,
+      'p_lng': lng,
+      'p_address_note': address,
+      'p_condition_text': condition,
+      'p_condition_tag': conditionTag,
+      'p_preferred_slot': preferredSlot,
+      'p_preferred_date': preferredDate?.toIso8601String().substring(0, 10),
+      'p_offered_rate': offeredRate,
+      'p_family_member_consent': familyMemberConsent,
+      'p_emergency_screened': emergencyScreened,
+    });
+    return (value as num).toInt();
+  }
+
   static Future<void> requestTopup(int amount, String method, String sender, String ref, String screenshotPath) =>
       sb.rpc('request_topup', params: {
         'p_amount': amount,
