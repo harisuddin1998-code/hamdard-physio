@@ -98,6 +98,53 @@ class DoctorQueue extends StatelessWidget {
       );
 }
 
+// ─────────────────────────── Credential verification centre ───────────────────────────
+
+class CredentialQueue extends StatelessWidget {
+  const CredentialQueue({super.key});
+
+  @override
+  Widget build(BuildContext context) => Narrow(
+        maxWidth: 980,
+        child: AsyncList<List<Map<String, dynamic>>>(
+          load: Repo.credentialQueue,
+          empty: const EmptyState(Icons.verified_user_outlined, ('No credential reviews pending', 'اسناد کی کوئی جانچ باقی نہیں')),
+          builder: (context, list, refresh) => ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: list.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, i) {
+              final c = list[i];
+              final id = c['id'] as int;
+              final status = c['verification_status'] as String? ?? 'PENDING';
+              return Card(child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text('${c['credential_type']} · $status', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+                    Text('Credential #$id', style: Theme.of(context).textTheme.bodySmall),
+                  ]),
+                  const SizedBox(height: 8),
+                  InfoRow(Icons.badge_outlined, 'Registration: ${c['registration_number'] ?? '—'}'),
+                  InfoRow(Icons.account_balance_outlined, 'Authority: ${c['issuing_authority'] ?? '—'}'),
+                  InfoRow(Icons.school_outlined, '${c['qualification_name'] ?? '—'} · ${c['university'] ?? '—'}'),
+                  InfoRow(Icons.event_outlined, 'Expiry: ${c['expires_at'] ?? 'No expiry recorded'}'),
+                  const SizedBox(height: 8),
+                  if (c['document_path'] != null) ActionChip(avatar: const Icon(Icons.lock_outline, size: 16), label: const Text('Open private evidence'), onPressed: () => openPrivateFile(context, 'doctor-docs', c['document_path'] as String)),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, children: [
+                    OutlinedButton(onPressed: () async { final n = await askText(context, title: 'Additional documents — explain what is needed'); if (n != null && context.mounted && await guarded(context, () => Repo.reviewProfessionalCredential(id, 'ADDITIONAL_DOCUMENTS_REQUIRED', n))) refresh(); }, child: const Text('Request documents')),
+                    OutlinedButton(onPressed: () async { final n = await askText(context, title: 'Reject credential — reason'); if (n != null && context.mounted && await guarded(context, () => Repo.reviewProfessionalCredential(id, 'REJECTED', n))) refresh(); }, child: const Text('Reject')),
+                    FilledButton(onPressed: () async { final n = await askText(context, title: 'Verification notes / official portal evidence'); if (n != null && context.mounted && await guarded(context, () => Repo.reviewProfessionalCredential(id, 'VERIFIED', n))) refresh(); }, child: const Text('Verify')),
+                  ]),
+                ]),
+              ));
+            },
+          ),
+        ),
+      );
+}
+
 // ─────────────────────────── Wallet top-ups ───────────────────────────
 
 class TopupQueue extends StatelessWidget {

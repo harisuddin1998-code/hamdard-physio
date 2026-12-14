@@ -17,6 +17,7 @@ class AdminShell extends StatelessWidget {
   static const _tabs = [
     'Overview',
     'Doctors',
+    'Credentials',
     'Top-ups',
     'Call queue',
     'Live sessions',
@@ -64,6 +65,7 @@ class AdminShell extends StatelessWidget {
                 child: TabBarView(children: [
             const _Overview(),
             const DoctorQueue(),
+            const CredentialQueue(),
             const TopupQueue(),
             _ApptQueue(
               load: () => Repo.adminAppointments(['PENDING_CALL']),

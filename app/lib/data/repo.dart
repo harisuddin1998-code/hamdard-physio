@@ -295,6 +295,18 @@ class Repo {
   static Future<void> reviewDoctor(String id, bool approve, [String? reason]) =>
       sb.rpc('admin_review_doctor', params: {'p_doctor_id': id, 'p_approve': approve, 'p_reason': reason});
 
+  static Future<List<Map<String, dynamic>>> credentialQueue() async =>
+      List<Map<String, dynamic>>.from((await sb.rpc('admin_credential_queue')) as List);
+
+  static Future<void> reviewProfessionalCredential(int id, String status, String notes, {Map<String, dynamic>? evidence, String? additionalDocuments}) =>
+      sb.rpc('admin_review_professional_credential', params: {
+        'p_credential_id': id,
+        'p_status': status,
+        'p_notes': notes,
+        'p_evidence': evidence ?? <String, dynamic>{},
+        'p_additional_documents': additionalDocuments,
+      });
+
   static Future<List<Map<String, dynamic>>> topupQueue([String status = 'PENDING']) async =>
       List<Map<String, dynamic>>.from((await sb.rpc('admin_topup_queue', params: {'p_status': status})) as List);
 
