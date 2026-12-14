@@ -16,7 +16,7 @@ class MarketplaceLandingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
     final theme = Theme.of(context);
-    void startPatient() { session.wantsDoctor = false; session.requestedCategorySlug = 'general-physicians'; context.push('/login'); }
+    void startPatient(String category) { session.wantsDoctor = false; session.requestedCategorySlug = category; context.push('/login'); }
     void startProfessional(String category) { session.wantsDoctor = true; session.requestedCategorySlug = category; context.push('/login'); }
     return Scaffold(
       body: SafeArea(child: SingleChildScrollView(child: Narrow(maxWidth: 1080, child: Padding(
@@ -48,7 +48,19 @@ class MarketplaceLandingScreen extends StatelessWidget {
               const SizedBox(height: 8),
               const Text('Choose a care path to continue.', style: TextStyle(color: Color(0xff607777))),
               const SizedBox(height: 22),
-              _MarketplaceRole(icon: Icons.health_and_safety_rounded, title: 'I need a Doctor', subtitle: 'Book an MBBS doctor for home or online consultation', onTap: startPatient, filled: true),
+              const Text('I need a healthcare professional', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 8),
+              _MarketplaceRole(icon: Icons.health_and_safety_rounded, title: 'I need a Doctor', subtitle: 'Book an MBBS doctor for home or online consultation', onTap: () => startPatient('general-physicians'), filled: true),
+              const SizedBox(height: 8),
+              _MarketplaceRole(icon: Icons.medical_information_rounded, title: 'I need a specialist doctor', subtitle: 'Request specialist medical advice', onTap: () => startPatient('specialist-doctors')),
+              const SizedBox(height: 8),
+              _MarketplaceRole(icon: Icons.accessibility_new_rounded, title: 'I need a physiotherapist', subtitle: 'Book rehabilitation and movement care', onTap: () => startPatient('physiotherapists')),
+              const SizedBox(height: 8),
+              _MarketplaceRole(icon: Icons.monitor_heart_rounded, title: 'I need a nurse', subtitle: 'Request nursing or home-care support', onTap: () => startPatient('registered-nurses')),
+              const SizedBox(height: 8),
+              _MarketplaceRole(icon: Icons.psychology_rounded, title: 'I need mental-health care', subtitle: 'Connect with a psychiatrist or psychologist', onTap: () => startPatient('psychiatrists')),
+              const SizedBox(height: 8),
+              _MarketplaceRole(icon: Icons.elderly_rounded, title: 'I need a caregiver', subtitle: 'Arrange trusted daily support', onTap: () => startPatient('caregivers')),
               const SizedBox(height: 12),
               const Text('I am a healthcare professional', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               const SizedBox(height: 8),
