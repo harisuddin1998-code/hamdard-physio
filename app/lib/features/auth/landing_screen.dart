@@ -56,7 +56,7 @@ class LandingScreen extends StatelessWidget {
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           const Icon(Icons.check_circle_outline_rounded, size: 18, color: AppColors.primary),
           const SizedBox(width: 8),
-          Flexible(child: BiText(('No booking fee for patients', 'مریضوں کے لیے کوئی بکنگ فیس نہیں'),
+          Flexible(child: BiText(('Free registration for patients and professionals', 'مریضوں اور پروفیشنلز کے لیے مفت رجسٹریشن'),
               style: text.bodySmall?.copyWith(color: AppColors.muted))),
         ]),
       ]),
@@ -119,12 +119,12 @@ class _HowItWorksState extends State<_HowItWorks> {
             (Icons.how_to_reg_rounded, ('Register & get verified', 'رجسٹر کریں، تصدیق کروائیں'),
                 ('Upload your CNIC and degree for our team to review.',
                     'شناختی کارڈ اور ڈگری اپ لوڈ کریں تاکہ ہماری ٹیم جانچ سکے۔')),
-            (Icons.account_balance_wallet_rounded, ('Top up your wallet', 'والٹ ری چارج کریں'),
-                ('Requests near you appear once your balance covers the lead fee.',
-                    'جب بیلنس لیڈ فیس جتنا ہو تو آپ کے قریب کی درخواستیں نظر آتی ہیں۔')),
+            (Icons.account_balance_wallet_rounded, ('See clear lead fees before accepting', 'قبول کرنے سے پہلے لیڈ فیس دیکھیں'),
+                ('Registration and verification are free. Wallet funding is only needed when you choose to accept a chargeable lead.',
+                    'رجسٹریشن اور تصدیق مفت ہے۔ والٹ میں رقم صرف قابلِ فیس لیڈ قبول کرتے وقت درکار ہوتی ہے۔')),
             (Icons.campaign_rounded, ('Accept a request & visit', 'درخواست قبول کریں، وزٹ کریں'),
-                ('A lead fee is held on acceptance and settled after confirmation, or after 24 hours without a report.',
-                    'قبول کرنے پر لیڈ فیس روکی جاتی ہے۔ تصدیق یا 24 گھنٹے تک شکایت نہ آنے پر فیس کٹتی ہے۔')),
+                ('A clearly disclosed lead fee is held on acceptance and settled through the existing confirmation and operations review flow.',
+                    'واضح لیڈ فیس قبول کرنے پر روکی جاتی ہے اور تصدیق یا آپریشنز کے جائزے کے ذریعے طے ہوتی ہے۔')),
           ]
         : <(IconData, Bi, Bi)>[
             (Icons.edit_note_rounded, ('Tell us your pain', 'اپنا درد بتائیں'),

@@ -124,6 +124,9 @@ button { font: inherit; cursor: pointer; }
 /* ── Service cards ── */
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
 .specialty-cards { grid-template-columns: repeat(4, 1fr); }
+.notice { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 0 auto 28px; padding: 16px 20px; border: 1px solid #A7E3D1; border-radius: 16px; background: #ECFDF5; color: #134E4A; }
+.notice strong { font-weight: 800; }
+.notice span { color: #35625E; font-size: 14px; }
 .card { background: #fff; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .3s, box-shadow .3s; display: flex; flex-direction: column; }
 .card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); }
 .card__img { aspect-ratio: 16 / 11; overflow: hidden; background: var(--mint); }

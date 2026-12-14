@@ -153,7 +153,7 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: Text(bi(('Physiotherapist registration', 'فزیوتھراپسٹ رجسٹریشن'))),
+          title: Text(bi(('Healthcare professional registration', 'ہیلتھ پروفیشنل رجسٹریشن'))),
           actions: [
             TextButton(onPressed: () => SessionScope.of(context).signOut(), child: Text(bi(('Log out', 'لاگ آؤٹ')))),
           ],
@@ -162,9 +162,9 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
           child: Form(
             key: _form,
             child: ListView(padding: const EdgeInsets.all(16), children: [
-              const BiText(('Join Hum-Dard', 'ہم درد میں شامل ہوں')),
+              const BiText(('Join Hum-Dard — Free Registration', 'ہم درد میں شامل ہوں — مفت رجسٹریشن')),
               const SizedBox(height: 4),
-              Text(bi(('Our team verifies every physiotherapist before they can see patient leads.', 'مریضوں کی لیڈز دیکھنے سے پہلے ہماری ٹیم ہر فزیوتھراپسٹ کی تصدیق کرتی ہے۔')),
+              Text(bi(('Free registration and credential verification. Our team reviews every professional before they can see patient leads.', 'رجسٹریشن اور اسناد کی تصدیق مفت ہے۔ مریضوں کی لیڈز دیکھنے سے پہلے ہماری ٹیم ہر پروفیشنل کی جانچ کرتی ہے۔')),
                   style: Theme.of(context).textTheme.bodySmall),
               const SectionTitle(('Identity', 'شناخت')),
               TextFormField(

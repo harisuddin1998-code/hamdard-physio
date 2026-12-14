@@ -60,6 +60,10 @@
     }
     const professionalLink = document.querySelector('a[href="#physios"]');
     if (professionalLink) professionalLink.textContent = marketplaceCopy.professional;
+    const feeNote = document.querySelector('.price__note');
+    if (feeNote) feeNote.textContent = lang === 'ur'
+      ? 'رجسٹریشن اور اسناد کی تصدیق مفت ہے۔ لیڈ فیس صرف نئے مریض کی کامیاب لیڈ قبول کرنے پر لاگو ہوتی ہے؛ بار بار سیشن مفت ہیں۔'
+      : 'Registration and credential verification are free. A lead fee applies only when a professional accepts a chargeable successful new-patient lead; repeat sessions are free.';
     document.querySelectorAll('.specialty-cards .card').forEach((card, i) => {
       const slugs = ['physiotherapists', 'general-physicians', 'psychiatrists', 'caregivers'];
       card.setAttribute('href', `/app/#/patient/new?categorySlug=${slugs[i]}`);
