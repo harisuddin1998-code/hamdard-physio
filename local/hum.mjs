@@ -53,7 +53,7 @@ async function migrate() {
     if (done) {
       console.log('• Database already migrated');
       // These migrations are idempotent, so existing databases (local and live) receive them on every start.
-  for (const f of ['20261208000004_pakistan_locations.sql', '20261209000005_patient_safety.sql', '20261212000006_phase0_security.sql', '20261213000007_multispecialty_foundation.sql', '20261214000008_specialty_booking_enablement.sql', '20261214000009_mbbs_general_physician_enablement.sql']) {
+  for (const f of ['20261208000004_pakistan_locations.sql', '20261209000005_patient_safety.sql', '20261212000006_phase0_security.sql', '20261213000007_multispecialty_foundation.sql', '20261214000008_specialty_booking_enablement.sql', '20261214000009_mbbs_general_physician_enablement.sql', '20261215000010_v2_category_safety.sql']) {
         await c.query(fs.readFileSync(path.join(ROOT, 'supabase/migrations', f), 'utf8'));
       }
     }

@@ -37,7 +37,7 @@
     const marketplaceCopy = {
       en: {
         eyebrow: 'Trusted healthcare across Pakistan · 136 cities',
-        hero: 'Care that comes to you, <em>wherever you are.</em>',
+        hero: 'Complete Healthcare, <em>Right at Your Doorstep.</em>',
         lead: 'Physiotherapy, MBBS consultations, mental-health support and dependable caregivers — choose the right professional for your needs, at home or online.',
         professional: 'For professionals',
       },
@@ -48,6 +48,7 @@
         professional: 'ماہرین کے لیے',
       },
     }[lang];
+    document.title = lang === 'ur' ? 'ہم درد — مکمل صحت کی سہولت آپ کی دہلیز پر' : 'Hum-Dard — Complete Healthcare at Your Doorstep';
     const heroCopy = document.querySelector('.hero__copy');
     if (heroCopy) {
       const eyebrow = heroCopy.querySelector('.eyebrow span');
@@ -59,6 +60,10 @@
     }
     const professionalLink = document.querySelector('a[href="#physios"]');
     if (professionalLink) professionalLink.textContent = marketplaceCopy.professional;
+    document.querySelectorAll('.specialty-cards .card').forEach((card, i) => {
+      const slugs = ['physiotherapists', 'general-physicians', 'psychiatrists', 'caregivers'];
+      card.setAttribute('href', `/app/#/patient/new?categorySlug=${slugs[i]}`);
+    });
     document.querySelectorAll('.lang button').forEach((b) => {
       b.classList.toggle('on', b.dataset.lang === lang);
       b.setAttribute('aria-pressed', String(b.dataset.lang === lang));

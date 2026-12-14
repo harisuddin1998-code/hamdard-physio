@@ -16,11 +16,12 @@ import '../../widgets/pakistan_location_picker.dart';
 
 /// Short pain & budget form.
 class NewPostScreen extends StatefulWidget {
-  const NewPostScreen({super.key, this.initialTag, this.initialCategoryId});
+  const NewPostScreen({super.key, this.initialTag, this.initialCategoryId, this.initialCategorySlug});
 
   /// Pre-selected condition (from the home screen quick-picks).
   final String? initialTag;
   final int? initialCategoryId;
+  final String? initialCategorySlug;
   @override
   State<NewPostScreen> createState() => _NewPostScreenState();
 }
@@ -75,7 +76,13 @@ class _NewPostScreenState extends State<NewPostScreen> {
         (c) => c['slug'] == 'physiotherapists',
         orElse: () => items.isNotEmpty ? items.first : <String, dynamic>{},
       );
-      setState(() { _categories = items; _categoryId = widget.initialCategoryId ?? (fallback['id'] as int?); });
+      Map<String, dynamic>? slugMatch;
+      if (widget.initialCategorySlug != null) {
+        for (final c in items) {
+          if (c['slug'] == widget.initialCategorySlug) { slugMatch = c; break; }
+        }
+      }
+      setState(() { _categories = items; _categoryId = widget.initialCategoryId ?? (slugMatch?['id'] as int?) ?? (fallback['id'] as int?); });
       if (_categoryId != null) await _loadServices(_categoryId!);
     });
     Repo.myIdentity().then((id) {

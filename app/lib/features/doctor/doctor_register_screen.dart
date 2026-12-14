@@ -38,11 +38,31 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
   bool _consent = false;
   bool _busy = false;
   String _progress = '';
+  List<Map<String, dynamic>> _categories = [];
+  int? _categoryId;
+  final _specialization = TextEditingController();
+
+  List<String> get _degreeOptions {
+    String? slug;
+    for (final c in _categories) { if (c['id'] == _categoryId) { slug = c['slug'] as String; break; } }
+    if (slug == 'general-physicians' || slug == 'doctors' || slug == 'specialist-doctors') return const ['MBBS', 'FCPS', 'MD', 'MPhil'];
+    if (slug == 'registered-nurses' || slug == 'nurses') return const ['BSN', 'RN', 'Post-RN'];
+    if (slug == 'psychiatrists') return const ['MBBS', 'FCPS Psychiatry', 'MD Psychiatry'];
+    if (slug == 'clinical-psychologists' || slug == 'psychologists') return const ['MS Clinical Psychology', 'MPhil Clinical Psychology', 'PhD Psychology'];
+    if (slug == 'caregivers') return const ['Caregiver Certificate', 'Patient Care Assistant'];
+    if (slug == 'nutritionists') return const ['BS Nutrition', 'MS Nutrition', 'RD'];
+    return const ['DPT', 'BSPT', 'MSPT', 'PhD PT'];
+  }
 
   @override
   void initState() {
     super.initState();
     _prefill();
+    Repo.registrationCategories().then((items) {
+      if (!mounted) return;
+      final physio = items.where((c) => c['slug'] == 'physiotherapists').toList();
+      setState(() { _categories = items; _categoryId = physio.isNotEmpty ? physio.first['id'] as int : (items.isNotEmpty ? items.first['id'] as int : null); });
+    });
   }
 
   /// Rejected doctors resubmit: prefill text fields (documents must be re-uploaded).
@@ -112,6 +132,9 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
         'p_payout_account_no': _accountNo.text.trim(),
         'p_payout_account_title': _accountTitle.text.trim(),
       });
+      if (_categoryId != null) {
+        await Repo.setProfessionalCategory(_categoryId!, specialization: _specialization.text.trim());
+      }
     });
     if (!mounted) return;
     setState(() {
@@ -182,10 +205,22 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
                 onChanged: (v) => setState(() => _gender = v),
               ),
               const SectionTitle(('Qualifications', 'تعلیمی قابلیت')),
+              DropdownButtonFormField<int>(
+                value: _categoryId,
+                decoration: InputDecoration(labelText: tr('Healthcare profession', 'صحت کا پیشہ')),
+                items: _categories.map((c) => DropdownMenuItem<int>(value: c['id'] as int, child: Text('${c['name']}${c['is_enabled'] == true ? '' : ' (Coming soon)'}'))).toList(),
+                onChanged: (v) => setState(() { _categoryId = v; _degree = _degreeOptions.first; }),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _specialization,
+                decoration: InputDecoration(labelText: tr('Specialization / scope of practice', 'تخصص / کام کی حدود')),
+              ),
+              const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 value: _degree,
                 decoration: InputDecoration(labelText: '${tr('Degree', 'ڈگری')} *'),
-                items: const ['DPT', 'BSPT', 'MSPT', 'PhD PT']
+                items: _degreeOptions
                     .map((d) => DropdownMenuItem(value: d, child: Text(d)))
                     .toList(),
                 onChanged: (v) => setState(() => _degree = v!),

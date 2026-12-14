@@ -147,6 +147,12 @@ class Repo {
 
   static Future<void> registerDoctor(Map<String, dynamic> params) => sb.rpc('register_doctor', params: params);
 
+  static Future<void> setProfessionalCategory(int categoryId, {String? specialization}) =>
+      sb.rpc('set_professional_category', params: {
+        'p_category_id': categoryId,
+        'p_specialization': specialization,
+      });
+
   static Future<void> updateDoctorSettings({
     required int cityId,
     required List<int> areaIds,
@@ -214,6 +220,9 @@ class Repo {
 
   static Future<List<Map<String, dynamic>>> professionalCategories() async =>
       List<Map<String, dynamic>>.from(await sb.from('professional_categories').select().eq('is_enabled', true).order('name'));
+
+  static Future<List<Map<String, dynamic>>> registrationCategories() async =>
+      List<Map<String, dynamic>>.from(await sb.rpc('registration_categories'));
 
   static Future<List<Map<String, dynamic>>> serviceCatalogue(int categoryId) async =>
       List<Map<String, dynamic>>.from(await sb.from('service_catalogue').select().eq('category_id', categoryId).eq('is_enabled', true).order('name'));
