@@ -298,6 +298,9 @@ class Repo {
   static Future<List<Map<String, dynamic>>> credentialQueue() async =>
       List<Map<String, dynamic>>.from((await sb.rpc('admin_credential_queue')) as List);
 
+  static Future<List<Map<String, dynamic>>> credentialChecklist(int id) async =>
+      List<Map<String, dynamic>>.from((await sb.rpc('admin_credential_checklist', params: {'p_credential_id': id})) as List);
+
   static Future<void> reviewProfessionalCredential(int id, String status, String notes, {Map<String, dynamic>? evidence, String? additionalDocuments}) =>
       sb.rpc('admin_review_professional_credential', params: {
         'p_credential_id': id,

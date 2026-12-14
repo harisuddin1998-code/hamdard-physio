@@ -11,6 +11,7 @@ Date: 2026-12-14 (Asia/Karachi)
 - `supabase/migrations/20261216000011_credential_verification_center.sql` provides category requirements, credential statuses, duplicate registration protection, private document policies, immutable credential audit events, eligibility enforcement, and admin review RPCs.
 - `supabase/migrations/20261217000012_credential_operational_readiness.sql` makes AHPC registration mandatory for physiotherapists (no grandfather bypass), adds scoped clinical reviewers, reviewer checklist/evidence enforcement, official checklist RPC, expiry reminder queue (30/15/7/1 days), and the scheduled enqueue job.
 - `app/lib/features/admin/admin_queues.dart` exposes the Credentials tab and official regulator portal shortcut. Approval remains an admin/reviewer action; registration and verification have no payment path.
+- The Verify action now loads the server-defined checklist, requires every item to be explicitly checked, then captures reviewer notes and sends structured evidence to the approval RPC.
 - `local/hum.mjs` includes the operational-readiness migration in local rebuilds.
 
 ## Tests actually run
@@ -29,6 +30,10 @@ Date: 2026-12-14 (Asia/Karachi)
 - Official regulator verification remains manual until documented, authorized APIs are supplied.
 - Existing grandfathered physiotherapist degree evidence does not bypass the new required AHPC credential; those professionals must be re-verified before accepting leads.
 - No screenshots were generated in this headless audit run. Capture admin Credentials, rejected/expired restriction, private storage denial and reminder queue screenshots during staging acceptance.
+
+## Host readiness check (2026-12-14)
+
+Flutter, Dart, Android SDK (`adb`/`sdkmanager`), Docker, PostgreSQL (`psql`) and Supabase CLI were all **not found** on the host; `ANDROID_HOME` and `ANDROID_SDK_ROOT` were unset. Installation requires owner approval and network/package-manager access. No installation was attempted.
 
 ## Operational release checklist
 

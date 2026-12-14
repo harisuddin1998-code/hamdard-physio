@@ -100,6 +100,33 @@ class DoctorQueue extends StatelessWidget {
 
 // ─────────────────────────── Credential verification centre ───────────────────────────
 
+Future<Map<String, dynamic>?> collectCredentialEvidence(BuildContext context, int id) async {
+  final rows = await Repo.credentialChecklist(id);
+  final checked = <String, bool>{for (final row in rows) row['requirement'] as String: false};
+  if (!context.mounted) return null;
+  final accepted = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
+      title: const Text('Reviewer checklist'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('Confirm each item from official evidence before approving.'),
+        ...checked.keys.map((item) => CheckboxListTile(
+          value: checked[item], dense: true, title: Text(item),
+          onChanged: (value) => setState(() => checked[item] = value ?? false),
+        )),
+      ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+        FilledButton(onPressed: checked.values.every((value) => value) ? () => Navigator.pop(dialogContext, true) : null, child: const Text('Checklist complete')),
+      ],
+    )),
+  );
+  if (accepted != true) return null;
+  final notes = await askText(context, title: 'Verification notes / official portal evidence');
+  if (notes == null || notes.trim().length < 5) return null;
+  return {'notes': notes.trim(), 'evidence': {'checklist': checked}};
+}
+
 class CredentialQueue extends StatelessWidget {
   const CredentialQueue({super.key});
 
@@ -136,7 +163,7 @@ class CredentialQueue extends StatelessWidget {
                   Wrap(spacing: 8, children: [
                     OutlinedButton(onPressed: () async { final n = await askText(context, title: 'Additional documents — explain what is needed'); if (n != null && context.mounted && await guarded(context, () => Repo.reviewProfessionalCredential(id, 'ADDITIONAL_DOCUMENTS_REQUIRED', n))) refresh(); }, child: const Text('Request documents')),
                     OutlinedButton(onPressed: () async { final n = await askText(context, title: 'Reject credential — reason'); if (n != null && context.mounted && await guarded(context, () => Repo.reviewProfessionalCredential(id, 'REJECTED', n))) refresh(); }, child: const Text('Reject')),
-                    FilledButton(onPressed: () async { final n = await askText(context, title: 'Verification notes / official portal evidence'); if (n != null && context.mounted && await guarded(context, () => Repo.reviewProfessionalCredential(id, 'VERIFIED', n))) refresh(); }, child: const Text('Verify')),
+                    FilledButton(onPressed: () async { try { final review = await collectCredentialEvidence(context, id); if (review != null && context.mounted && await guarded(context, () => Repo.reviewProfessionalCredential(id, 'VERIFIED', review['notes'] as String, evidence: Map<String, dynamic>.from(review['evidence'] as Map)))) refresh(); } catch (e) { if (context.mounted) showError(context, e); } }, child: const Text('Verify')),
                   ]),
                 ]),
               ));
