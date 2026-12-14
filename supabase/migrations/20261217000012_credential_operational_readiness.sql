@@ -63,12 +63,23 @@ begin
   return n;
 end $$;
 
--- pg_cron is already used by the platform migration; this only queues reminders.
-do $$ begin
-  perform cron.unschedule('humdard-credential-expiry-reminders');
-exception when others then null; end $$;
-select cron.schedule('humdard-credential-expiry-reminders','0 8 * * *',$$select public.enqueue_credential_expiry_reminders()$$)
-where exists(select 1 from pg_namespace where nspname='cron');
+-- pg_cron is optional on self-hosted installations. Never reference cron
+-- statically when the extension is absent: a missing optional scheduler must
+-- not prevent the API container from starting. The queue can be run by an
+-- external worker until pg_cron is enabled.
+do $$
+begin
+  if exists(select 1 from pg_namespace where nspname='cron') then
+    begin
+      execute 'select cron.unschedule(''humdard-credential-expiry-reminders'')';
+    exception when others then null;
+    end;
+    begin
+      execute 'select cron.schedule(''humdard-credential-expiry-reminders'', ''0 8 * * *'', ''select public.enqueue_credential_expiry_reminders()'')';
+    exception when others then null;
+    end;
+  end if;
+end $$;
 
 create or replace function public.admin_review_professional_credential(
   p_credential_id bigint, p_status text, p_notes text, p_evidence jsonb default '{}'::jsonb,
