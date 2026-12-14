@@ -60,8 +60,10 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
     _prefill();
     Repo.registrationCategories().then((items) {
       if (!mounted) return;
+      final requested = SessionScope.of(context).requestedCategorySlug;
+      final requestedMatch = requested == null ? <Map<String, dynamic>>[] : items.where((c) => c['slug'] == requested).toList();
       final physio = items.where((c) => c['slug'] == 'physiotherapists').toList();
-      setState(() { _categories = items; _categoryId = physio.isNotEmpty ? physio.first['id'] as int : (items.isNotEmpty ? items.first['id'] as int : null); });
+      setState(() { _categories = items; _categoryId = requestedMatch.isNotEmpty ? requestedMatch.first['id'] as int : (physio.isNotEmpty ? physio.first['id'] as int : (items.isNotEmpty ? items.first['id'] as int : null)); });
     });
   }
 

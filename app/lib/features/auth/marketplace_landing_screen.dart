@@ -15,8 +15,8 @@ class MarketplaceLandingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
     final theme = Theme.of(context);
-    void startPatient() { session.wantsDoctor = false; context.push('/login'); }
-    void startProfessional() { session.wantsDoctor = true; context.push('/login'); }
+    void startPatient() { session.wantsDoctor = false; session.requestedCategorySlug = 'general-physicians'; context.push('/login'); }
+    void startProfessional(String category) { session.wantsDoctor = true; session.requestedCategorySlug = category; context.push('/login'); }
     return Scaffold(
       body: SafeArea(child: SingleChildScrollView(child: Narrow(maxWidth: 1080, child: Padding(
         padding: const EdgeInsets.all(20),
@@ -47,9 +47,19 @@ class MarketplaceLandingScreen extends StatelessWidget {
               const SizedBox(height: 8),
               const Text('Choose a care path to continue.', style: TextStyle(color: Color(0xff607777))),
               const SizedBox(height: 22),
-              _MarketplaceRole(icon: Icons.health_and_safety_rounded, title: 'I need healthcare', subtitle: 'Book a doctor, nurse, physio or caregiver', onTap: startPatient, filled: true),
+              _MarketplaceRole(icon: Icons.health_and_safety_rounded, title: 'I need a Doctor', subtitle: 'Book an MBBS doctor for home or online consultation', onTap: startPatient, filled: true),
               const SizedBox(height: 12),
-              _MarketplaceRole(icon: Icons.medical_services_rounded, title: 'I am a healthcare professional', subtitle: 'Join as a doctor, nurse, physio or caregiver', onTap: startProfessional),
+              const Text('I am a healthcare professional', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 8),
+              _MarketplaceRole(icon: Icons.local_hospital_rounded, title: 'I am an MBBS doctor', subtitle: 'Register as a general physician', onTap: () => startProfessional('general-physicians')),
+              const SizedBox(height: 8),
+              _MarketplaceRole(icon: Icons.accessibility_new_rounded, title: 'I am a physiotherapist', subtitle: 'Register as a physiotherapist', onTap: () => startProfessional('physiotherapists')),
+              const SizedBox(height: 8),
+              _MarketplaceRole(icon: Icons.monitor_heart_rounded, title: 'I am a nurse', subtitle: 'Register for nursing and home-care services', onTap: () => startProfessional('registered-nurses')),
+              const SizedBox(height: 8),
+              _MarketplaceRole(icon: Icons.psychology_rounded, title: 'I am a psychiatrist or psychologist', subtitle: 'Register for mental-health care', onTap: () => startProfessional('psychiatrists')),
+              const SizedBox(height: 8),
+              _MarketplaceRole(icon: Icons.elderly_rounded, title: 'I am a caregiver', subtitle: 'Register for trusted daily support', onTap: () => startProfessional('caregivers')),
               const SizedBox(height: 18),
               const Center(child: Text('No booking fee for patients', style: TextStyle(color: Color(0xff607777)))),
             ]));
