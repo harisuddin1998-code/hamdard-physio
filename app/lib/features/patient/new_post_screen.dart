@@ -65,6 +65,7 @@ class _NewPostScreenState extends State<NewPostScreen> {
   final _medical = TextEditingController();
 
   bool get _needsCnic => _identity == null || _changeId;
+  String get _selectedCategoryName => (_categories.firstWhere((c) => c['id'] == _categoryId, orElse: () => <String, dynamic>{'name': 'Healthcare professional'})['name'] as String?) ?? 'Healthcare professional';
 
   @override
   void initState() {
@@ -172,14 +173,14 @@ class _NewPostScreenState extends State<NewPostScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
-      showOk(context, bi(('Posted! Nearby physios can now see your request', 'درخواست بھیج دی گئی! قریبی فزیو اب اسے دیکھ سکتے ہیں')));
+      showOk(context, bi(('Request sent! A verified $_selectedCategoryName will contact you.', 'درخواست بھیج دی گئی! تصدیق شدہ ماہر آپ سے رابطہ کرے گا۔')));
       context.pop();
     }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(bi(T.postNeed))),
+        appBar: AppBar(title: Text('Book $_selectedCategoryName')),
         body: Narrow(
           child: Form(
             key: _form,

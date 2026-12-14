@@ -1,0 +1,81 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../data/session.dart';
+import '../../widgets/common.dart';
+import '../../widgets/ui.dart';
+
+/// General Hum-Dard entry point. Category-specific links arrive through
+/// /start/patient?categorySlug=..., while this page remains a neutral marketplace.
+class MarketplaceLandingScreen extends StatelessWidget {
+  const MarketplaceLandingScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final session = SessionScope.of(context);
+    final theme = Theme.of(context);
+    void startPatient() { session.wantsDoctor = false; context.push('/login'); }
+    void startProfessional() { session.wantsDoctor = true; context.push('/login'); }
+    return Scaffold(
+      body: SafeArea(child: SingleChildScrollView(child: Narrow(maxWidth: 1080, child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const IconBadge(Icons.healing_rounded, size: 42, filled: true),
+            const SizedBox(width: 10),
+            Expanded(child: Text('Hum-Dard', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+            const LangToggle(),
+            IconButton(icon: const Icon(Icons.policy_outlined), tooltip: 'Privacy and terms', onPressed: () => launchUrl(Uri.parse('https://humdard.originssolutions.com/privacy.html'))),
+          ]),
+          const SizedBox(height: 48),
+          LayoutBuilder(builder: (context, constraints) {
+            final intro = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const IconBadge(Icons.health_and_safety_rounded, size: 64),
+              const SizedBox(height: 24),
+              Text('Complete healthcare.\nAt your doorstep.', style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, height: 1.08)),
+              const SizedBox(height: 18),
+              const Text('Doctors, nurses, physiotherapists, mental-health professionals and caregivers — connected to you for trusted home or online care.', style: TextStyle(color: Color(0xff607777), fontSize: 17, height: 1.55)),
+              const SizedBox(height: 22),
+              const Wrap(spacing: 8, runSpacing: 8, children: [
+                Pill('Verified professionals', icon: Icons.verified_user_rounded),
+                Pill('Free registration', icon: Icons.payments_rounded),
+              ]),
+            ]);
+            final actions = SoftCard(padding: const EdgeInsets.all(24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('How can we help?', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              const Text('Choose a care path to continue.', style: TextStyle(color: Color(0xff607777))),
+              const SizedBox(height: 22),
+              _MarketplaceRole(icon: Icons.health_and_safety_rounded, title: 'I need healthcare', subtitle: 'Book a doctor, nurse, physio or caregiver', onTap: startPatient, filled: true),
+              const SizedBox(height: 12),
+              _MarketplaceRole(icon: Icons.medical_services_rounded, title: 'I am a healthcare professional', subtitle: 'Join as a doctor, nurse, physio or caregiver', onTap: startProfessional),
+              const SizedBox(height: 18),
+              const Center(child: Text('No booking fee for patients', style: TextStyle(color: Color(0xff607777)))),
+            ]));
+            return constraints.maxWidth >= 760 ? Row(crossAxisAlignment: CrossAxisAlignment.center, children: [Expanded(child: intro), const SizedBox(width: 56), Expanded(child: actions)]) : Column(children: [intro, const SizedBox(height: 28), actions]);
+          }),
+          const SizedBox(height: 28),
+          SoftCard(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('How it works', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 14),
+            const Text('1  Choose your healthcare category\n\n2  Tell us your location and care need\n\n3  A verified professional contacts you and confirms the visit', style: TextStyle(fontSize: 15, height: 1.4)),
+          ])),
+        ],
+      ),
+      ))),
+    );
+  }
+}
+
+class _MarketplaceRole extends StatelessWidget {
+  const _MarketplaceRole({required this.icon, required this.title, required this.subtitle, required this.onTap, this.filled = false});
+  final IconData icon; final String title; final String subtitle; final VoidCallback onTap; final bool filled;
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(color: filled ? const Color(0xff0b827b) : Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: filled ? [const BoxShadow(color: Color(0x330b827b), blurRadius: 18, offset: Offset(0, 8))] : null),
+    child: InkWell(borderRadius: BorderRadius.circular(22), onTap: onTap, child: Padding(padding: const EdgeInsets.all(15), child: Row(children: [
+      Icon(icon, color: filled ? Colors.white : const Color(0xff0b827b), size: 30), const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: TextStyle(color: filled ? Colors.white : const Color(0xff173333), fontWeight: FontWeight.w700, fontSize: 16)), Text(subtitle, style: TextStyle(color: filled ? Colors.white70 : const Color(0xff607777), fontSize: 13))])), Icon(Icons.arrow_forward_rounded, color: filled ? Colors.white : const Color(0xff0b827b)),
+    ]))),
+  );
+}

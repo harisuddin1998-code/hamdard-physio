@@ -22,6 +22,8 @@ class AppSession extends ChangeNotifier {
 
   /// Set on the landing page before OTP so a new number goes to doctor registration.
   bool wantsDoctor = false;
+  /// Category selected from the public marketplace before authentication.
+  String? requestedCategorySlug;
 
   bool get loggedIn => sb.auth.currentSession != null;
 
@@ -60,6 +62,7 @@ class AppSession extends ChangeNotifier {
 
   Future<void> signOut() async {
     wantsDoctor = false;
+    requestedCategorySlug = null;
     await sb.auth.signOut();
   }
 

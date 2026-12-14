@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'data/session.dart';
 import 'features/admin/admin_shell.dart';
 import 'features/auth/landing_screen.dart';
+import 'features/auth/marketplace_landing_screen.dart';
 import 'features/auth/otp_screen.dart';
 import 'features/auth/phone_screen.dart';
 import 'features/auth/staff_login_screen.dart';
@@ -38,6 +39,7 @@ GoRouter buildRouter(AppSession s) => GoRouter(
             return '/splash';
           }
           s.wantsDoctor = loc == '/start/doctor';
+          s.requestedCategorySlug = state.uri.queryParameters['categorySlug'];
           if (!s.loggedIn) return '/login';
           if (!s.wantsDoctor && s.role == Role.doctor) return '/switch/patient';
           return '/';
@@ -61,7 +63,9 @@ GoRouter buildRouter(AppSession s) => GoRouter(
         final home = switch (s.role) {
           Role.admin => '/admin',
           Role.doctor => approvedDoctor ? '/doctor' : '/doctor/status',
-          _ => s.wantsDoctor ? '/doctor/register' : '/patient',
+          _ => s.wantsDoctor
+              ? '/doctor/register'
+              : (s.requestedCategorySlug == null ? '/patient' : '/patient/new?categorySlug=${Uri.encodeComponent(s.requestedCategorySlug!)}'),
         };
         final allowed = switch (s.role) {
           Role.admin => loc.startsWith('/admin'),
@@ -73,7 +77,7 @@ GoRouter buildRouter(AppSession s) => GoRouter(
         return allowed ? null : home;
       },
       routes: [
-        GoRoute(path: '/', builder: (_, __) => const LandingScreen()),
+        GoRoute(path: '/', builder: (_, __) => const MarketplaceLandingScreen()),
         GoRoute(path: '/start/:role', builder: (_, __) => const SizedBox.shrink()),
         GoRoute(path: '/switch/patient', builder: (_, __) => const _PatientAccountSwitch()),
         GoRoute(path: '/login', builder: (_, __) => const PhoneScreen()),
