@@ -57,11 +57,12 @@ button { font: inherit; cursor: pointer; }
 .header__in { display: flex; align-items: center; gap: 24px; height: 74px; }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand img { border-radius: 12px; box-shadow: 0 6px 16px rgba(11, 122, 117, .3); }
-.brand__txt { display: flex; flex-direction: column; line-height: 1.05; }
+.brand__txt { display: flex; flex-direction: column; line-height: 1.05; min-width: max-content; }
 .brand__txt b { font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
 .brand__txt i { font-size: 13px; color: var(--primary); line-height: 1.6; }
-.nav { display: flex; gap: 4px; margin-inline-start: auto; }
-.nav > a { padding: 8px 12px; border-radius: 10px; font-weight: 600; font-size: 14.5px; color: #2D4848; transition: color .2s, background .2s; }
+.nav { display: flex; gap: 2px; margin-inline-start: auto; flex-wrap: nowrap; }
+.nav > a { padding: 8px 10px; border-radius: 10px; font-weight: 600; font-size: 14px; color: #2D4848; transition: color .2s, background .2s; white-space: nowrap; }
+.brand, .nav, .header__actions { flex-shrink: 0; }
 .nav > a:hover { color: var(--primary); background: var(--mint); }
 .nav__mobile-cta { display: none; }
 .header__actions { display: flex; align-items: center; gap: 10px; }
