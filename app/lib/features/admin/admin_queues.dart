@@ -131,6 +131,7 @@ class CredentialQueue extends StatelessWidget {
                   InfoRow(Icons.event_outlined, 'Expiry: ${c['expires_at'] ?? 'No expiry recorded'}'),
                   const SizedBox(height: 8),
                   if (c['document_path'] != null) ActionChip(avatar: const Icon(Icons.lock_outline, size: 16), label: const Text('Open private evidence'), onPressed: () => openPrivateFile(context, 'doctor-docs', c['document_path'] as String)),
+                  if (c['verification_portal_url'] != null) ActionChip(avatar: const Icon(Icons.open_in_browser, size: 16), label: const Text('Official regulator portal'), onPressed: () => launchUrl(Uri.parse(c['verification_portal_url'] as String), mode: LaunchMode.externalApplication)),
                   const SizedBox(height: 10),
                   Wrap(spacing: 8, children: [
                     OutlinedButton(onPressed: () async { final n = await askText(context, title: 'Additional documents — explain what is needed'); if (n != null && context.mounted && await guarded(context, () => Repo.reviewProfessionalCredential(id, 'ADDITIONAL_DOCUMENTS_REQUIRED', n))) refresh(); }, child: const Text('Request documents')),

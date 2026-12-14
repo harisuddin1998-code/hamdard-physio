@@ -68,6 +68,8 @@ from (values
  ('caregivers','REFERENCES',true,array['Check references and background review']),
  ('laboratory-services','HEALTHCARE_ESTABLISHMENT_LICENCE',true,array['Verify provincial healthcare establishment licence']),
  ('laboratory-services','AUTHORIZED_SCOPE',true,array['Check authorized service scope'])
+ ,('diagnostic-laboratories','HEALTHCARE_ESTABLISHMENT_LICENCE',true,array['Verify provincial healthcare establishment licence'])
+ ,('diagnostic-laboratories','AUTHORIZED_SCOPE',true,array['Check authorized service scope'])
 ) as v(slug,credential_type,expiry_required,checklist)
 join professional_categories c on c.slug=v.slug
 on conflict(category_id,credential_type) do nothing;
