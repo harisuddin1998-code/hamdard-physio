@@ -5,7 +5,7 @@ Scope: additive multi-specialty foundation plus the first patient booking integr
 
 ## Executive status
 
-The foundation and first booking slice are complete: the database supports configurable professional categories, services, credentials, availability, pricing, consultation modes and category/service references on patient requests and appointments. Physiotherapy, psychiatry, clinical psychology and caregiver catalogue categories are enabled by migration, with psychiatry, psychology and caregiver services seeded. Existing physiotherapist profiles are backfilled to the physiotherapy service offering.
+The foundation and first booking slice are complete: the database supports configurable professional categories, services, credentials, availability, pricing, consultation modes and category/service references on patient requests and appointments. Physiotherapy, MBBS general physicians, psychiatry, clinical psychology and caregiver catalogue categories are enabled by migration, with services seeded for each. Existing physiotherapist profiles are backfilled to the physiotherapy service offering.
 
 This is **not a complete multi-specialty launch**. Dynamic professional onboarding, admin catalogue/credential UI, push/clinical integrations and category-specific operational approvals still require subsequent phases. No production deployment was performed.
 
