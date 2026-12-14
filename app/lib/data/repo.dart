@@ -236,6 +236,10 @@ class Repo {
     required int offeredRate,
     bool familyMemberConsent = false,
     required bool emergencyScreened,
+    String? gender,
+    String? cnicNumber,
+    String? cnicPath,
+    String? medicalHistory,
   }) async {
     final value = await sb.rpc('create_specialty_post', params: {
       'p_patient_name': patientName,
@@ -255,6 +259,10 @@ class Repo {
       'p_offered_rate': offeredRate,
       'p_family_member_consent': familyMemberConsent,
       'p_emergency_screened': emergencyScreened,
+      'p_gender': gender,
+      'p_cnic_number': cnicNumber,
+      'p_cnic_path': cnicPath,
+      'p_medical_history': medicalHistory,
     });
     return (value as num).toInt();
   }

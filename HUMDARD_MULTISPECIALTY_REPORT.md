@@ -1,13 +1,13 @@
 # Hum-Dard Multi-Specialty Expansion Report
 
-Date: 2026-12-12  
-Scope: additive multi-specialty foundation only. Existing physiotherapist accounts, appointment state machine, wallet ledger, transactional lead acceptance, refunds, authentication and Phase 0 controls are preserved.
+Date: 2026-12-14
+Scope: additive multi-specialty foundation plus the first patient booking integration. Existing physiotherapist accounts, appointment state machine, wallet ledger, transactional lead acceptance, refunds, authentication and Phase 0 controls are preserved.
 
 ## Executive status
 
-The first implementation slice is complete: an additive database foundation now supports configurable professional categories, services, credentials, availability, pricing, consultation modes and category/service references on patient requests and appointments. New categories are disabled by default; only the existing physiotherapist category is enabled and existing physiotherapist profiles are backfilled to it.
+The foundation and first booking slice are complete: the database supports configurable professional categories, services, credentials, availability, pricing, consultation modes and category/service references on patient requests and appointments. Physiotherapy, psychiatry, clinical psychology and caregiver catalogue categories are enabled by migration, with psychiatry, psychology and caregiver services seeded. Existing physiotherapist profiles are backfilled to the physiotherapy service offering.
 
-This is **not a complete multi-specialty launch**. The Flutter marketplace screens, dynamic professional onboarding, admin catalogue UI, push/clinical integrations and category-specific operational approvals still require subsequent phases. No production deployment was performed.
+This is **not a complete multi-specialty launch**. Dynamic professional onboarding, admin catalogue/credential UI, push/clinical integrations and category-specific operational approvals still require subsequent phases. No production deployment was performed.
 
 ## Completed implementation
 
@@ -44,7 +44,14 @@ Seeded categories:
 9. Licensed Diagnostic Laboratory Partners
 10. Rehabilitation Specialists
 
-The first service is an enabled home physiotherapy service. All other categories remain disabled until their clinical, credential, operations and regulatory gates are approved.
+The first service is an enabled home physiotherapy service. Migration `20261214000008_specialty_booking_enablement.sql` seeds psychiatry consultation, clinical psychology consultation and home caregiver support. Catalogue enablement does not bypass professional credential review or operational approval.
+
+### Patient booking integration
+
+- `NewPostScreen` now loads enabled categories and services from the catalogue.
+- Existing patient identity safeguards (gender, CNIC and private medical history handling) remain enforced through the specialty booking RPC.
+- Emergency screening is required before submission; appointment type and consultation mode follow the selected service.
+- The legacy physiotherapy default remains selected for backward-compatible patient behavior.
 
 ### Specialty-safe backend paths
 
@@ -80,7 +87,7 @@ The migration is additive and intentionally has no destructive `drop table` oper
 
 ### Patient application
 
-The current Flutter patient flow still uses the physiotherapy form. Required next work: category grid, service search, location-aware catalogue, category-specific forms, family consent, appointment-type selection, booking history and repeat-booking UX in English/Urdu.
+The first category/service selector is now live in code. Required next work: category-specific forms, service search, family consent UX, booking history, repeat-booking UX and complete English/Urdu copy review.
 
 ### Professional registration
 

@@ -16,10 +16,11 @@ import '../../widgets/pakistan_location_picker.dart';
 
 /// Short pain & budget form.
 class NewPostScreen extends StatefulWidget {
-  const NewPostScreen({super.key, this.initialTag});
+  const NewPostScreen({super.key, this.initialTag, this.initialCategoryId});
 
   /// Pre-selected condition (from the home screen quick-picks).
   final String? initialTag;
+  final int? initialCategoryId;
   @override
   State<NewPostScreen> createState() => _NewPostScreenState();
 }
@@ -40,6 +41,13 @@ class _NewPostScreenState extends State<NewPostScreen> {
   DateTime? _date;
   LatLng? _pos;
   bool _busy = false;
+  List<Map<String, dynamic>> _categories = [];
+  List<Map<String, dynamic>> _services = [];
+  int? _categoryId;
+  int? _serviceId;
+  String _appointmentType = 'HOME_VISIT';
+  String _consultationMode = 'HOME_VISIT';
+  bool _emergencyScreened = false;
 
   // Safety details: gender + CNIC are asked once and reused; medical history is optional.
   static const _genders = [
@@ -61,6 +69,15 @@ class _NewPostScreenState extends State<NewPostScreen> {
   void initState() {
     super.initState();
     Repo.cities().then((c) => setState(() => _cities = c));
+    Repo.professionalCategories().then((items) async {
+      if (!mounted) return;
+      final fallback = items.cast<Map<String, dynamic>>().firstWhere(
+        (c) => c['slug'] == 'physiotherapists',
+        orElse: () => items.isNotEmpty ? items.first : <String, dynamic>{},
+      );
+      setState(() { _categories = items; _categoryId = widget.initialCategoryId ?? (fallback['id'] as int?); });
+      if (_categoryId != null) await _loadServices(_categoryId!);
+    });
     Repo.myIdentity().then((id) {
       if (!mounted) return;
       setState(() {
@@ -68,6 +85,18 @@ class _NewPostScreenState extends State<NewPostScreen> {
         _gender ??= id?['gender'] as String?;
       });
     }).catchError((_) {});
+  }
+
+  Future<void> _loadServices(int categoryId) async {
+    final services = await Repo.serviceCatalogue(categoryId);
+    if (!mounted) return;
+    setState(() {
+      _services = services;
+      _serviceId = services.isEmpty ? null : services.first['id'] as int;
+      final types = (services.isEmpty ? const ['HOME_VISIT'] : List<String>.from(services.first['allowed_appointment_types'] ?? const ['HOME_VISIT']));
+      _appointmentType = types.first;
+      _consultationMode = types.contains('ONLINE') ? 'ONLINE' : 'HOME_VISIT';
+    });
   }
 
   Future<void> _pickCity(City? c) async {
@@ -96,17 +125,21 @@ class _NewPostScreenState extends State<NewPostScreen> {
       showOk(context, bi(('Please upload a photo of your CNIC', 'اپنے شناختی کارڈ کی تصویر اپ لوڈ کریں')));
       return;
     }
+    if (_categoryId == null || _serviceId == null) {
+      showOk(context, bi(('Please choose a healthcare service', 'Ø¨Ø±Ø§Û Ú©Ø±Ù… ØµØ­Øª Ú©ÛŒ Ø®Ø¯Ù…Øª Ù…Ù†ØªØ®Ø¨ Ú©Ø±ÛŒÚº')));
+      return;
+    }
+    if (!_emergencyScreened) {
+      showOk(context, bi(('Please confirm that this is not an emergency. Call local emergency services for urgent danger.', 'Ø¨Ø±Ø§Û Ú©Ø±Ù… ØªØµØ¯ÛŒÙ‚ Ú©Ø±ÛŒÚº Ú©Û ÛŒÛ Ø§ÛŒÙ…Ø±Ø¬Ù†Ø³ÛŒ Ù†ÛÛŒÚº ÛÛ’Û” ÙÙˆØ±ÛŒ Ø®Ø·Ø±Û’ Ù…ÛŒÚº Ø§Ù…Ø¯Ø§Ø¯ÛŒ Ø®Ø¯Ù…Ø§Øª Ú©Ùˆ Ú©Ø§Ù„ Ú©Ø±ÛŒÚº')));
+      return;
+    }
     setState(() => _busy = true);
     final ok = await guarded(context, () async {
       final cnicPath = _needsCnic && _cnicPhoto != null
           ? await Repo.upload('patient-ids', 'cnic', _cnicPhoto!.bytes, _cnicPhoto!.ext)
           : null;
-      await Repo.createPost(
-        gender: _gender,
-        cnicNumber: _needsCnic ? _cnic.text : null,
-        cnicPath: cnicPath,
-        medicalHistory: _hasMedical ? _medical.text.trim() : null,
-        name: _name.text.trim(),
+      await Repo.createSpecialtyPost(
+        patientName: _name.text.trim(),
         cityId: _city!.id,
         areaId: _area?.id,
         lat: _pos?.lat,
@@ -114,9 +147,19 @@ class _NewPostScreenState extends State<NewPostScreen> {
         address: _address.text.trim(),
         condition: _condition.text.trim(),
         conditionTag: _tag,
-        slot: _slot,
+        preferredSlot: _slot,
         preferredDate: _date,
         offeredRate: int.parse(_budget.text),
+        categoryId: _categoryId!,
+        serviceId: _serviceId!,
+        appointmentType: _appointmentType,
+        consultationMode: _consultationMode,
+        familyMemberConsent: false,
+        emergencyScreened: _emergencyScreened,
+        gender: _gender,
+        cnicNumber: _needsCnic ? _cnic.text : null,
+        cnicPath: cnicPath,
+        medicalHistory: _hasMedical ? _medical.text.trim() : null,
       );
     });
     if (!mounted) return;
@@ -134,6 +177,34 @@ class _NewPostScreenState extends State<NewPostScreen> {
           child: Form(
             key: _form,
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+              _Section(n: 0, icon: Icons.medical_services_rounded, title: ('Choose healthcare service', 'ØµØ­Øª Ú©ÛŒ Ø®Ø¯Ù…Øª Ù…Ù†ØªØ®Ø¨ Ú©Ø±ÛŒÚº'), children: [
+                DropdownButtonFormField<int>(
+                  value: _categoryId,
+                  decoration: InputDecoration(labelText: tr('Professional category', 'ØµØ­Øª Ú©Û’ Ù…Ø§ÛØ± Ú©ÛŒ Ù‚Ø³Ù…')),
+                  items: _categories.map((c) => DropdownMenuItem<int>(value: c['id'] as int, child: Text(c['name'] as String))).toList(),
+                  onChanged: (value) async { if (value == null) return; setState(() => _categoryId = value); await _loadServices(value); },
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<int>(
+                  value: _serviceId,
+                  decoration: InputDecoration(labelText: tr('Service', 'Ø®Ø¯Ù…Øª')),
+                  items: _services.map((s) => DropdownMenuItem<int>(value: s['id'] as int, child: Text(s['name'] as String))).toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    final service = _services.firstWhere((s) => s['id'] == value);
+                    final types = List<String>.from(service['allowed_appointment_types'] ?? const ['HOME_VISIT']);
+                    setState(() {
+                      _serviceId = value;
+                      _appointmentType = types.first;
+                      _consultationMode = types.contains('ONLINE') ? 'ONLINE' : 'HOME_VISIT';
+                    });
+                  },
+                ),
+                if (_services.isNotEmpty && _services.first['description'] != null) ...[
+                  const SizedBox(height: 8),
+                  Text(_services.first['description'] as String, style: const TextStyle(color: AppColors.muted)),
+                ],
+              ]),
               // ── 1. About you ──
               _Section(n: 1, icon: Icons.person_rounded, title: ('About you', 'آپ کے بارے میں'), children: [
                 _label(T.yourName),
@@ -353,6 +424,12 @@ class _NewPostScreenState extends State<NewPostScreen> {
               ]),
               const SizedBox(height: 16),
               // What happens after submitting — no surprises.
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _emergencyScreened,
+                onChanged: (value) => setState(() => _emergencyScreened = value ?? false),
+                title: Text(tr('This is not an emergency and I will call emergency services for urgent danger.', 'ÛŒÛ Ø§ÛŒÙ…Ø±Ø¬Ù†Ø³ÛŒ Ù†ÛÛŒÚº ÛÛ’Û” ÙÙˆØ±ÛŒ Ø®Ø·Ø±Û’ Ù…ÛŒÚº Ø§Ù…Ø¯Ø§Ø¯ÛŒ Ø®Ø¯Ù…Ø§Øª Ú©Ùˆ Ú©Ø§Ù„ Ú©Ø±ÙˆÚº Ú¯Ø§')),
+              ),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(16)),
