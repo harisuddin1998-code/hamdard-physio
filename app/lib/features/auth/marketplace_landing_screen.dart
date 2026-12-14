@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/i18n.dart';
 import '../../data/session.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
@@ -73,7 +74,7 @@ class MarketplaceLandingScreen extends StatelessWidget {
           ])),
         ],
       ),
-      ))),
+      )))),
     );
   }
 }
