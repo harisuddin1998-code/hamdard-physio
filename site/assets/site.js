@@ -33,6 +33,32 @@
     document.querySelectorAll('img[data-ur-src]').forEach((img) => {
       img.src = lang === 'ur' ? img.dataset.urSrc : img.dataset.enSrc;
     });
+    // Keep the public website marketplace-wide even while legacy physio copy remains in content sections.
+    const marketplaceCopy = {
+      en: {
+        eyebrow: 'Trusted healthcare across Pakistan · 136 cities',
+        hero: 'Care that comes to you, <em>wherever you are.</em>',
+        lead: 'Physiotherapy, MBBS consultations, mental-health support and dependable caregivers — choose the right professional for your needs, at home or online.',
+        professional: 'For professionals',
+      },
+      ur: {
+        eyebrow: 'پاکستان بھر میں قابلِ اعتماد صحت کی سہولت · 136 شہر',
+        hero: 'آپ کی صحت، <em>آپ کی دہلیز پر۔</em>',
+        lead: 'فزیوتھراپی، ایم بی بی ایس ڈاکٹر، ذہنی صحت اور نگہداشت — اپنی ضرورت کے مطابق ماہر کا انتخاب کریں، گھر پر یا آن لائن۔',
+        professional: 'ماہرین کے لیے',
+      },
+    }[lang];
+    const heroCopy = document.querySelector('.hero__copy');
+    if (heroCopy) {
+      const eyebrow = heroCopy.querySelector('.eyebrow span');
+      const heading = heroCopy.querySelector('h1');
+      const lead = heroCopy.querySelector('.lead');
+      if (eyebrow) eyebrow.textContent = marketplaceCopy.eyebrow;
+      if (heading) heading.innerHTML = marketplaceCopy.hero;
+      if (lead) lead.textContent = marketplaceCopy.lead;
+    }
+    const professionalLink = document.querySelector('a[href="#physios"]');
+    if (professionalLink) professionalLink.textContent = marketplaceCopy.professional;
     document.querySelectorAll('.lang button').forEach((b) => {
       b.classList.toggle('on', b.dataset.lang === lang);
       b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
