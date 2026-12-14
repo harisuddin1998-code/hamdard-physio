@@ -2,6 +2,14 @@
 (() => {
   document.documentElement.classList.add('js');
 
+  fetch('/build-info.json', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((info) => {
+    if (!info) return;
+    document.documentElement.dataset.humdardBuild = info.version || '';
+    document.querySelectorAll('[data-build-version]').forEach((el) => {
+      el.textContent = `${info.version || 'local'} · ${info.builtAt || ''}`;
+    });
+  }).catch(() => {});
+
   /** Contact details shown in the footer. Empty values are hidden. */
   const CONTACT = {
     phone: '+92 336 3635930',
