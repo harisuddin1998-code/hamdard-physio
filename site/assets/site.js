@@ -76,6 +76,25 @@
       const slugs = ['physiotherapists', 'general-physicians', 'psychiatrists', 'caregivers'];
       card.setAttribute('href', `/app/#/patient/new?categorySlug=${slugs[i]}`);
     });
+    const serviceCards = [
+      { slug: 'general-physicians', image: '/assets/img/service-doctors.png', tag: ['Doctors', 'ڈاکٹرز'], title: ['Doctors & MBBS', 'ڈاکٹرز اور ایم بی بی ایس'], body: ['General medical advice at home or online from reviewed professionals.', 'گھر پر یا آن لائن تصدیق شدہ ڈاکٹر سے عمومی طبی مشورہ۔'], live: true },
+      { slug: 'nurses', image: '/assets/img/service-nursing.png', tag: ['Nursing', 'نرسنگ'], title: ['Nurses & home care', 'نرسز اور ہوم کیئر'], body: ['Professional nursing support and approved home-care services.', 'پروفیشنل نرسنگ سپورٹ اور منظور شدہ ہوم کیئر سروسز۔'], live: false },
+      { slug: 'physiotherapists', image: '/assets/img/hero-marketplace.png', tag: ['Movement', 'حرکت'], title: ['Physiotherapy', 'فزیوتھراپی'], body: ['Home rehabilitation, pain support and recovery with verified physiotherapists.', 'تصدیق شدہ فزیوتھراپسٹ کے ساتھ گھر پر بحالی اور درد کی مدد۔'], live: true },
+      { slug: 'psychiatrists', image: '/assets/img/service-mental-health.png', tag: ['Mind & wellbeing', 'ذہنی صحت'], title: ['Psychiatry & psychology', 'نفسیات اور ذہنی صحت'], body: ['Confidential support from qualified mental-health professionals.', 'قابل ماہرین سے رازداری کے ساتھ ذہنی صحت کی مدد۔'], live: true },
+      { slug: 'caregivers', image: 'https://images.pexels.com/photos/7551627/pexels-photo-7551627.jpeg?auto=compress&cs=tinysrgb&w=700', tag: ['Daily support', 'روزمرہ مدد'], title: ['Caregivers', 'کیئرگیورز'], body: ['Dependable non-clinical support for families and older adults.', 'خاندانوں اور بزرگوں کے لیے قابل اعتماد گھریلو مدد۔'], live: true },
+      { slug: 'laboratory-services', image: 'https://images.pexels.com/photos/2280549/pexels-photo-2280549.jpeg?auto=compress&cs=tinysrgb&w=700', tag: ['Diagnostics', 'تشخیص'], title: ['Laboratory services', 'لیبارٹری سروسز'], body: ['Licensed partners and home sample collection as coverage expands.', 'لائسنس یافتہ پارٹنرز اور ہوم سیمپل کلیکشن۔'], live: false },
+    ];
+    document.querySelectorAll('#services .card').forEach((card, i) => {
+      const item = serviceCards[i];
+      if (!item) return;
+      const img = card.querySelector('img'); const tag = card.querySelector('.tag'); const title = card.querySelector('h3'); const body = card.querySelector('p'); const more = card.querySelector('.more');
+      if (img) { img.src = item.image; img.alt = item.title[0]; }
+      if (tag) tag.textContent = item.tag[lang === 'ur' ? 1 : 0];
+      if (title) title.textContent = item.title[lang === 'ur' ? 1 : 0];
+      if (body) body.textContent = item.body[lang === 'ur' ? 1 : 0];
+      if (more) more.textContent = item.live ? (lang === 'ur' ? 'ابھی بک کریں ←' : 'Book now →') : (lang === 'ur' ? 'جلد دستیاب ہوگا' : 'Coming soon');
+      card.href = item.live ? `/app/#/patient/new?categorySlug=${item.slug}` : '#services';
+    });
     document.querySelectorAll('.lang button').forEach((b) => {
       b.classList.toggle('on', b.dataset.lang === lang);
       b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
