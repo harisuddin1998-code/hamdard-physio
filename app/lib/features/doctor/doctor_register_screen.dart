@@ -267,9 +267,9 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
                 controlAffinity: ListTileControlAffinity.leading,
                 onChanged: (v) => setState(() => _consent = v ?? false),
                 title: Text(bi((
-                    'I confirm my documents are genuine and agree that a one-time lead fee is charged from my '
-                        'prepaid wallet for the first session with each new patient (Rs. 350 / 600 / 1,000 by session rate). '
-                        'Repeat sessions have no platform fee.',
+                    'Registration is free. I confirm my documents are genuine. A platform fee may apply only to the first '
+                        'session with a new patient; repeat sessions have no platform fee. The final fee policy will be shown '
+                        'before activation.',
                     'میں تصدیق کرتا/کرتی ہوں کہ میرے دستاویزات اصلی ہیں اور مجھے منظور ہے کہ ہر نئے مریض کے پہلے سیشن پر '
                         'میرے پری پیڈ والٹ سے ایک بار لیڈ فیس کٹے گی (سیشن فیس کے مطابق 350 / 600 / 1,000 روپے)۔ '
                         'دوبارہ سیشنز پر کوئی پلیٹ فارم فیس نہیں۔'))),
