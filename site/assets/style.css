@@ -50,6 +50,13 @@ button { font: inherit; cursor: pointer; }
 .topbar__in > span > .ic { color: #3DDC84; }
 .topbar__link { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #fff; font-weight: 700; padding: 5px 14px; border-radius: 999px; font-size: 13px; transition: background .2s; }
 .topbar__link:hover { background: #ff6640; }
+.apk-menu { position: relative; }
+.apk-menu > summary { list-style: none; cursor: pointer; }
+.apk-menu > summary::-webkit-details-marker { display: none; }
+.apk-menu__panel { position: absolute; z-index: 20; right: 0; top: calc(100% + 8px); min-width: 190px; padding: 6px; border: 1px solid #d9e5e2; border-radius: 14px; background: #fff; box-shadow: 0 14px 34px rgba(10, 54, 51, .16); }
+.apk-menu__panel a { display: flex; justify-content: space-between; gap: 18px; padding: 10px 12px; border-radius: 9px; color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.apk-menu__panel a:hover { background: #e8f6f3; color: var(--teal); }
+.apk-menu__panel small { color: var(--muted); font-weight: 600; }
 
 /* ── Header ── */
 .header { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, .86); backdrop-filter: saturate(1.6) blur(14px); border-bottom: 1px solid transparent; transition: box-shadow .25s, border-color .25s; }

@@ -59,8 +59,13 @@
   <div class="container topbar__in">
     <span><svg class="ic"><use href="#i-android"/></svg>
       <span data-ur="ہم درد کی اینڈرائیڈ ایپ دستیاب ہے — فون پر بُک کریں، ٹریک کریں">The Hum-Dard Android app is here — book and track visits from your phone</span></span>
-    <a class="topbar__link" href="/download/humdard.apk" download><span data-ur="APK ڈاؤن لوڈ کریں">Download APK</span>
-      <svg class="ic"><use href="#i-download"/></svg></a>
+    <details class="apk-menu">
+      <summary class="topbar__link"><span data-ur="APK ڈاؤن لوڈ کریں">Download APK</span><svg class="ic"><use href="#i-download"/></svg></summary>
+      <div class="apk-menu__panel">
+        <a href="/download/humdard-patient.apk" download>Patient app <small>APK</small></a>
+        <a href="/download/humdard-professional.apk" download>Professional app <small>APK</small></a>
+      </div>
+    </details>
   </div>
 </div>
 
