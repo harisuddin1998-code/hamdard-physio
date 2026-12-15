@@ -8,6 +8,8 @@ class AppConfig {
   /// Web builds without SUPABASE_URL talk to the server they were loaded from (app + API on one host).
   static String get supabaseUrl => _supabaseUrl.isNotEmpty ? _supabaseUrl : (kIsWeb ? Uri.base.origin : '');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  /// Audience-specific Android builds: patient, professional, or unified web app.
+  static const appVariant = String.fromEnvironment('APP_VARIANT', defaultValue: 'unified');
 
   /// Platform's Easypaisa/JazzCash account doctors send top-ups to (shown on the top-up screen).
   static const topupAccountNo = String.fromEnvironment('TOPUP_ACCOUNT_NO');

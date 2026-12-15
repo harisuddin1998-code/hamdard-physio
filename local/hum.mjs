@@ -179,6 +179,29 @@ function buildApk(apiUrl) {
   console.log(`APK ready: ${out}`);
 }
 
+/** Build separate audience APKs with distinct Android application IDs and entry points. */
+function buildApks(apiUrl) {
+  if (!apiUrl || apiUrl.includes('localhost')) throw new Error('usage: node hum.mjs build-apks https://humdard.originssolutions.com');
+  const appDir = path.join(ROOT, 'app');
+  const opts = { cwd: appDir, stdio: 'inherit', env, shell: process.platform === 'win32' };
+  run(cfg.flutter, ['pub', 'get'], opts);
+  const outputs = [
+    ['patient', 'patient', 'humdard-patient.apk'],
+    ['professional', 'professional', 'humdard-professional.apk'],
+  ];
+  fs.mkdirSync(path.join(ROOT, 'deploy', 'download'), { recursive: true });
+  for (const [flavor, variant, name] of outputs) {
+    run(cfg.flutter, ['build', 'apk', '--release', '--flavor', flavor,
+      `--dart-define=APP_VARIANT=${variant}`, `--dart-define=SUPABASE_URL=${apiUrl}`, `--dart-define=SUPABASE_ANON_KEY=${anonKey()}`], opts);
+    const built = path.join(appDir, 'build', 'app', 'outputs', 'flutter-apk', `app-${flavor}-release.apk`);
+    fs.copyFileSync(built, path.join(ROOT, name));
+    fs.copyFileSync(built, path.join(ROOT, 'deploy', 'download', name));
+    console.log(`APK ready: ${name}`);
+  }
+  // Backwards-compatible generic link continues to download the patient app.
+  fs.copyFileSync(path.join(ROOT, 'deploy', 'download', 'humdard-patient.apk'), path.join(ROOT, 'deploy', 'download', 'humdard.apk'));
+}
+
 /** Build for the server (deploy/web, committed): website at "/", app at "/app/". No URL baked in → the app
  *  talks to the host it is served from. */
 function buildDeploy() {
@@ -203,8 +226,9 @@ try {
     console.log('Local data wiped. Run: npm run setup');
   } else if (cmd === 'build-web') buildWeb();
   else if (cmd === 'build-apk') buildApk(process.argv[3]);
+  else if (cmd === 'build-apks') buildApks(process.argv[3]);
   else if (cmd === 'build-deploy') buildDeploy();
-  else console.log('usage: node hum.mjs <setup|start|stop|reset|build-web|build-apk URL|build-deploy>');
+  else console.log('usage: node hum.mjs <setup|start|stop|reset|build-web|build-apk URL|build-apks URL|build-deploy>');
 } catch (e) {
   console.error('✗', e.message);
   if (fs.existsSync(pgLog)) console.error(fs.readFileSync(pgLog, 'utf8').split('\n').slice(-15).join('\n'));

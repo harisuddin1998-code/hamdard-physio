@@ -8,6 +8,9 @@ plugins {
 
 val upload = Properties().apply { rootProject.file("key.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 android {
+    buildFeatures {
+        resValues = true
+    }
     signingConfigs {
         create("upload") {
             if (upload.isNotEmpty()) {
@@ -39,6 +42,19 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+    flavorDimensions += "audience"
+    productFlavors {
+        create("patient") {
+            dimension = "audience"
+            applicationIdSuffix = ".patient"
+            resValue("string", "app_name", "Hum-Dard Patient")
+        }
+        create("professional") {
+            dimension = "audience"
+            applicationIdSuffix = ".professional"
+            resValue("string", "app_name", "Hum-Dard Professional")
+        }
     }
 
     buildTypes {

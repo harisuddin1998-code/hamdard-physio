@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/i18n.dart';
+import '../../core/config.dart';
 import '../../data/session.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
@@ -15,6 +16,8 @@ class MarketplaceLandingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
+    final professionalOnly = AppConfig.appVariant == 'professional';
+    final patientOnly = AppConfig.appVariant == 'patient';
     final theme = Theme.of(context);
     void startPatient(String category) { session.wantsDoctor = false; session.requestedCategorySlug = category; context.push('/login'); }
     void startProfessional(String category) { session.wantsDoctor = true; session.requestedCategorySlug = category; context.push('/login'); }
@@ -48,7 +51,9 @@ class MarketplaceLandingScreen extends StatelessWidget {
               const SizedBox(height: 8),
               const Text('Choose a care path to continue.', style: TextStyle(color: Color(0xff607777))),
               const SizedBox(height: 22),
-              const Text('I need a healthcare professional', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              if (!professionalOnly) const Text('I need a healthcare professional', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              if (!professionalOnly) const SizedBox(height: 8),
+              if (!professionalOnly) ...[
               const SizedBox(height: 8),
               _MarketplaceRole(icon: Icons.health_and_safety_rounded, title: 'I need a Doctor', subtitle: 'Book an MBBS doctor for home or online consultation', onTap: () => startPatient('general-physicians'), filled: true),
               const SizedBox(height: 8),
@@ -61,8 +66,10 @@ class MarketplaceLandingScreen extends StatelessWidget {
               _MarketplaceRole(icon: Icons.psychology_rounded, title: 'I need mental-health care', subtitle: 'Connect with a psychiatrist or psychologist', onTap: () => startPatient('psychiatrists')),
               const SizedBox(height: 8),
               _MarketplaceRole(icon: Icons.elderly_rounded, title: 'I need a caregiver', subtitle: 'Arrange trusted daily support', onTap: () => startPatient('caregivers')),
-              const SizedBox(height: 12),
-              const Text('I am a healthcare professional', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              ],
+              if (!patientOnly) const SizedBox(height: 12),
+              if (!patientOnly) const Text('I am a healthcare professional', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              if (!patientOnly) ...[
               const SizedBox(height: 8),
               _MarketplaceRole(icon: Icons.local_hospital_rounded, title: 'I am an MBBS doctor', subtitle: 'Register as a general physician', onTap: () => startProfessional('general-physicians')),
               const SizedBox(height: 8),
@@ -73,6 +80,7 @@ class MarketplaceLandingScreen extends StatelessWidget {
               _MarketplaceRole(icon: Icons.psychology_rounded, title: 'I am a psychiatrist or psychologist', subtitle: 'Register for mental-health care', onTap: () => startProfessional('psychiatrists')),
               const SizedBox(height: 8),
               _MarketplaceRole(icon: Icons.elderly_rounded, title: 'I am a caregiver', subtitle: 'Register for trusted daily support', onTap: () => startProfessional('caregivers')),
+              ],
               const SizedBox(height: 18),
               const Center(child: Text('No booking fee for patients', style: TextStyle(color: Color(0xff607777)))),
             ]));

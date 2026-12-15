@@ -20,7 +20,9 @@ Future<void> main() async {
   }
   await Future.wait([AppLang.load(), initializeDateFormatting('ur'), initializeDateFormatting('en')]);
   await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseAnonKey);
-  runApp(HumDardApp(session: AppSession()));
+  final session = AppSession();
+  session.wantsDoctor = AppConfig.appVariant == 'professional';
+  runApp(HumDardApp(session: session));
 }
 
 class HumDardApp extends StatefulWidget {
