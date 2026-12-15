@@ -93,7 +93,13 @@
         <button data-lang="en" class="on">English</button>
         <button data-lang="ur" class="nastaliq">اردو</button>
       </div>
-      <a class="btn btn--ghost btn--sm hide-sm" href="/download/humdard.apk" download><svg class="ic"><use href="#i-android"/></svg> <span data-ur="ایپ ڈاؤن لوڈ">Get the app</span></a>
+      <details class="app-download-menu hide-sm">
+        <summary class="btn btn--ghost btn--sm"><svg class="ic"><use href="#i-android"/></svg> <span>Get the app</span></summary>
+        <div class="app-download-menu__panel">
+          <a href="/download/humdard-patient.apk" download>Patient app <small>APK</small></a>
+          <a href="/download/humdard-professional.apk" download>Professional app <small>APK</small></a>
+        </div>
+      </details>
       <a class="btn btn--primary btn--sm hide-sm" href="/app/#/start/patient" data-ur="وزٹ بُک کریں">Book a visit</a>
       <button class="burger" id="burger" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button>
     </div>
